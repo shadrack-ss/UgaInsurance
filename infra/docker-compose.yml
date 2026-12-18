@@ -1,0 +1,25 @@
+# UgaInsurance local development stack.
+# Start:  docker compose -f infra/docker-compose.yml up -d
+# Values come from infra/.env (copy .env.example). Dev only: never use these passwords elsewhere.
+name: ugainsurance
+
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ugainsurance}
+      POSTGRES_USER: ${DB_USERNAME:-ugainsurance}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ugainsurance_dev}
+    ports:
+      # 5432 and 5433 are already used on this machine
+      - "${DB_PORT:-5434}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-ugainsurance} -d ${DB_NAME:-ugainsurance}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: ugainsurance-api
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:ugainsurance}
+    username: ${DB_USERNAME:ugainsurance}
+    password: ${DB_PASSWORD:ugainsurance_dev}
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that the entities match the tables.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

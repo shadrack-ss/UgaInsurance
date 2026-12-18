@@ -1,0 +1,11 @@
+# Local environment files (dev secrets)
+.env
+infra/.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
