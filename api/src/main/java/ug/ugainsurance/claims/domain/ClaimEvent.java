@@ -36,8 +36,11 @@ public class ClaimEvent {
     @Column(name = "actor_type", nullable = false, length = Integer.MAX_VALUE)
     private String actorType;
 
-    @Column(name = "actor_id")
-    private UUID actorId;
+    @Column(name = "actor_client_id")
+    private UUID actorClientId;
+
+    @Column(name = "actor_staff_id")
+    private UUID actorStaffId;
 
     @Column(name = "reason", length = Integer.MAX_VALUE)
     private String reason;
@@ -94,12 +97,20 @@ public class ClaimEvent {
         this.actorType = actorType;
     }
 
-    public UUID getActorId() {
-        return actorId;
+    public UUID getActorClientId() {
+        return actorClientId;
     }
 
-    public void setActorId(UUID actorId) {
-        this.actorId = actorId;
+    public void setActorClientId(UUID actorClientId) {
+        this.actorClientId = actorClientId;
+    }
+
+    public UUID getActorStaffId() {
+        return actorStaffId;
+    }
+
+    public void setActorStaffId(UUID actorStaffId) {
+        this.actorStaffId = actorStaffId;
     }
 
     public String getReason() {

@@ -1,16 +1,25 @@
 # Schema guide
 
 The conventions, the order, and the tables and columns the build needs that the two ERDs do not
-show. Source: SDD 1.3 sections 3.1, 3.1.1, 3.7.2, 5.2.
+show. Source: SDD 1.6 sections 3.1, 3.1.1, 3.7.2, 3.11, 5.2.
 
-**Status (18 Dec 2026):** V1–V8 are written in `api/src/main/resources/db/migration/` following
-this guide: 39 tables. Differences from the ERD worth knowing:
+**Status (18 Dec 2026):** V1–V10 are written in `api/src/main/resources/db/migration/` following
+this guide: 41 tables (V9 adds `shedlock`, V10 adds `beneficiaries`). Differences from the ERD worth knowing:
 - `products.class` is `business_class` (`class` is a Java keyword).
 - `policies` starts as `awaiting_payment` when the client signs, because the first payment needs a
   policy row to point to (the ERD links payments to policies). It becomes `active` on payment.
 - `reading_progress` has its own `id` plus unique (client_id, card_id), instead of a two-column key.
 - `claim_findings` holds adjuster / assessor / investigator findings (FR-C-14).
 - `audit_events` and `claim_events` refuse UPDATE and DELETE through a trigger.
+- **V10 (SDD 1.5, section 3.11):** `claim_events` has `actor_client_id` / `actor_staff_id` and
+  `messages` has `sender_client_id` / `sender_staff_id` in place of one untyped id; a check allows
+  exactly the column that matches the type (none for a `system` event). `policies (confirmation_id,
+  client_id)` references `confirmations (id, confirmed_by)`, so a policy can't name a different
+  client. `beneficiaries` (FR-P-14): shares are 1–100 each; the API checks they total 100 when the
+  list is replaced; a trigger refuses any change once the application is `signed` or `active`.
+- **Staff sign-in settings** (provider, company domain, directory ID or issuer, client ID; FR-S-19)
+  live in `insurers.settings` under `staffSignIn`, since the data model gives them no columns.
+  Changing them goes through `approval` as a `config_publish`.
 
 ## 1. Where the SQL goes
 
@@ -59,6 +68,7 @@ versioned (SDD 6.3). Rules:
 5. **V5** `payments` · `idempotency_keys`
 6. **V6** `files` · `claims` · `claim_events` · `claim_documents` · `messages`
 7. **V7** `consent` · `question` · `complaint` · `data_request` · `record_view` · `approval` · `config_version` · `notifications` · `audit_events`
+8. **V8** indexes on foreign keys · **V9** `shedlock` · **V10** typed actors, policy-client key, `beneficiaries`
 
 Note `files` must exist before `application_documents`; put `files` in V4 (or move
 `application_documents` to V6). Your choice — just keep the "earlier files only" rule.
@@ -123,7 +133,7 @@ Fix after generating (the generator can't know these):
 
 ## 7. Entities as they are now (18 Dec 2026)
 
-Generated with IntelliJ, then reshaped by one script so all 39 follow the same rules:
+Generated with IntelliJ, then reshaped by one script so all of them follow the same rules (`Beneficiary` was added by hand for V10):
 
 | Rule | Example |
 |---|---|
@@ -140,7 +150,7 @@ Generated with IntelliJ, then reshaped by one script so all 39 follow the same r
 Module map: configuration (Insurer, ConfigVersion) · accounts (Client, ClientDevice, RefreshToken,
 OtpCode) · staff (StaffUser, RolePermission, StaffPermission, Approval) · content (Product,
 ContentVersion, Card, Check) · learn (ReadingProgress, CardViewEvent) · applications (Application,
-ApplicationDocument, ProposalField, Quote, Confirmation, SigningRecord, Policy) · payments (Payment,
+ApplicationDocument, Beneficiary, ProposalField, Quote, Confirmation, SigningRecord, Policy) · payments (Payment,
 PaymentSchedule) · claims (Claim, ClaimEvent, ClaimDocument, ClaimFinding, Message) · files
 (StoredFile) · audit (AuditEvent, RecordView) · privacy (Consent, DataRequest) · questions (Question)
 · complaints (Complaint) · notifications (Notification) · shared (IdempotencyKey).
@@ -148,4 +158,5 @@ PaymentSchedule) · claims (Claim, ClaimEvent, ClaimDocument, ClaimFinding, Mess
 Still to do, module by module as each is built: status and type fields become Java enums;
 encrypted `byte[]` fields get their converter (Day 5).
 
-`EntityMappingTests` saves and reloads jsonb, GPS and audit rows against the local database.
+`EntityMappingTests` saves and reloads jsonb, GPS and audit rows against the local database;
+`DataRulesTests` covers the V10 rules (beneficiaries frozen after signing, typed-actor checks).

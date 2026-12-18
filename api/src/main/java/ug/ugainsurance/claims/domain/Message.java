@@ -27,9 +27,11 @@ public class Message {
     @Column(name = "sender_type", nullable = false, length = Integer.MAX_VALUE)
     private String senderType;
 
-    @NotNull
-    @Column(name = "sender_id", nullable = false)
-    private UUID senderId;
+    @Column(name = "sender_client_id")
+    private UUID senderClientId;
+
+    @Column(name = "sender_staff_id")
+    private UUID senderStaffId;
 
     @NotNull
     @Column(name = "body", nullable = false, length = Integer.MAX_VALUE)
@@ -74,12 +76,20 @@ public class Message {
         this.senderType = senderType;
     }
 
-    public UUID getSenderId() {
-        return senderId;
+    public UUID getSenderClientId() {
+        return senderClientId;
     }
 
-    public void setSenderId(UUID senderId) {
-        this.senderId = senderId;
+    public void setSenderClientId(UUID senderClientId) {
+        this.senderClientId = senderClientId;
+    }
+
+    public UUID getSenderStaffId() {
+        return senderStaffId;
+    }
+
+    public void setSenderStaffId(UUID senderStaffId) {
+        this.senderStaffId = senderStaffId;
     }
 
     public String getBody() {

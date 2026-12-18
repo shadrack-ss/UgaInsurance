@@ -1,15 +1,15 @@
-# UgaInsurance — Development Plan (v0.4, 18 Dec 2026)
+# UgaInsurance — Development Plan (v0.5, 18 Dec 2026)
 
-Based on: *Software Requirements Specification v1.3* and *Software Design Document (Core) v1.3*
-(both 18 Dec 2026) and the diagrams in `UML/`.
+Based on: *Software Requirements Specification v1.6* and *Software Design Document (Core) v1.6*
+(both 18 Dec 2026) and the diagrams in `docs/UML/`.
 
-**Target:** at least **80% functional by Saturday 2 January 2027**, measured as **≥ 44 of the 55
+**Target:** at least **80% functional by Saturday 2 January 2027**, measured as **≥ 47 of the 58
 Must functional requirements** working and demonstrated through use cases UC-01 to UC-08.
 **Team:** Claude writes most of the code module by module; Shadrack runs it, reviews it and signs off
 each day's demo. **Apps:** Spring Boot API, Expo client app (Android + browser for demos), React
 staff dashboard.
 
-**How to use this file:** section 4 is the day-by-day plan; Appendix A lists all 122 requirement IDs
+**How to use this file:** section 4 is the day-by-day plan; Appendix A lists all 125 requirement IDs
 with the day that delivers them. Tick items off as they pass their check.
 
 ---
@@ -18,10 +18,10 @@ with the day that delivers them. Tick items off as they pass their check.
 
 | Item | Content |
 |---|---|
-| SRS v1.3 (40 pp) | 85 functional requirements in 8 modules (A, L, P, M, C, N, AI, S), 55 Must; NFRs; 8 use cases; verification table |
-| SDD v1.3 (69 pp + .docx) | Modular monolith, 16 API modules, ~31 tables, state machines, `/v1` endpoints, algorithms, security, rollout |
-| `UML/` | Component (16 modules), deployment, use case, class, ERD ×2, state ×2, 7 sequence, 12 activity, 4 flowcharts |
-| Code | **None yet.** Not a git repository yet. |
+| SRS v1.6 (42 pp) | 88 functional requirements in 8 modules (A, L, P, M, C, N, AI, S), 58 Must; NFRs; 8 use cases; verification table |
+| SDD v1.6 (75 pp; .docx is v1.5) | Modular monolith, 16 API modules, state machines, `/v1` endpoints, algorithms, security, rollout; change lists in 3.8–3.12 |
+| `docs/UML/` | Component (16 modules), deployment, use case, class, ERD ×2, state ×2, 7 sequence, 12 activity, 4 flowcharts (the redrawn data flow diagrams are in the SDD) |
+| Code | Day 1 done: API skeleton, schema V1–V10 (41 tables), shared groundwork, SMS, CI, app shells |
 
 ## 2. Architecture (as designed, kept for the two weeks)
 
@@ -68,15 +68,15 @@ jobs, Argon2id (Spring Security) for PINs.
 3. **Each day ends with a demo and a commit.** Shadrack runs the day's flow; anything broken is
    fixed first thing the next day.
 4. **Cut line:** Day 9 work is the first to drop if earlier days overrun. Days 1–8 alone deliver
-   44 Musts, exactly the 80% line.
+   47 Musts, just over the 80% line (47 of 58 = 81%).
 
 ### What is mocked or deferred (and why it is safe)
 | Real thing in the SDD | For the two weeks | After the deadline |
 |---|---|---|
 | SMS gateway | **EgoSMS adapter built** (as in Mama Care). Mock outbox until credentials are set; real SMS only to allow-listed numbers outside production | Production credentials and the insurer's approved sender name |
 | MTN MoMo / Airtel Money | `MockMobileMoney` simulates the prompt: approve / reject / no answer, then sends a **signed** callback; status check endpoint | Sandbox, then live merchant accounts |
-| Firebase push | In-app notifications only | FCM adapter |
-| OIDC provider | Keycloak in docker-compose (one realm, 7 roles, 2FA optional in dev) | The insurer's provider (6.6-iii) |
+| Push service (FCM) | In-app notifications only | FCM adapter (now in the SDD context diagram) |
+| OIDC provider | Keycloak in docker-compose (one realm, 7 roles, 2FA optional in dev), with a hosted-domain claim so the FR-S-19 domain check runs locally | The insurer's Google Workspace, Microsoft Entra ID or other OIDC provider (6.6-iii, viii) |
 | Virus scan | Stub marks files clean | ClamAV or chosen scanner |
 | Object storage (S3) | **Decide on Day 5.** MinIO no longer publishes community images; options: SeaweedFS, Garage, or local disk behind the same interface for the demo | Insurer's S3-compatible storage |
 | Key management | AES-256-GCM keys from environment variables (separate health key) | KMS (6.6-vi) |
@@ -91,21 +91,21 @@ Proposed dates skip Sun 20 Dec, 25–27 Dec and 1 Jan. Adjust as needed.
 | Day | Date | Build | Demo at end of day |
 |---|---|---|---|
 | 1 ✅ | Fri 18 Dec (done early) | Git repo, monorepo, docker-compose (postgis, keycloak; S3 store moved to Day 5), Spring Boot skeleton with all 16 module packages, **full Flyway schema from both ERDs**, insurer_id everywhere, error format (ProblemDetail with `code`/`field`), Idempotency-Key filter, hash-chained audit log, state-change recorder, OpenAPI, CI. Expo and dashboard shells calling `/v1/health`. | `docker compose up`; Swagger UI; both apps load |
-| 2 | Mon 21 Dec | **Accounts and security:** SMS code (6 digits, 5 min, 5 tries, 3 resends/h), 4-digit PIN (Argon2id + pepper), client JWT (15 min) + rotating refresh (30 days), new-device check, privacy summary + consents with notice version, re-consent. Staff via Keycloak: two issuers, 7 roles, `staff_users.idp_subject`, approval limits. Mobile: register, consent, PIN, login. Dashboard: staff login. | Register on the phone; staff sign in by role |
+| 2 | Mon 21 Dec | **Accounts and security:** SMS code (6 digits, 5 min, 5 tries, 3 resends/h), 4-digit PIN (Argon2id + pepper), client JWT (15 min) + rotating refresh (30 days), new-device check, privacy summary + consents with notice version, re-consent. Staff via Keycloak: two issuers, 7 roles, approval limits; **sign-in check on the server (FR-S-19):** verified email in the insurer's domain, person found by `idp_subject` (never by email), otherwise *No access yet*. **Health-data permission check** (FR-S-18) as one shared rule used by later queues. Mobile: register, consent, PIN, login. Dashboard: *Sign in with your organisation account*, *No access yet*. | Register on the phone; staff sign in by role; wrong-domain account refused |
 | 3 | Tue 22 Dec | **Content:** products, content versions (Draft → In review → Approved → Published → Retired), cards (≤ 60 words, clause refs, critical flag), checks (≥ 3), covered/not-covered conflict flag, editor ≠ approver, published version frozen. **Approval service** (requester ≠ approver, limits). Dashboard: content editor and approval screens. Seed one real motor product. | Editor writes, compliance approves, version published |
 | 4 | Wed 23 Dec | **Learn:** catalogue by category, contents screen, card reader one at a time with resume, checks with explanation, Read % and Understood x/y, finish screen (scores, three points, Apply / Save / Ask), rights cards, full policy wording link, anonymous time-per-card, offline cache of opened cards. | UC-01 on the phone, offline too |
-| 5 | Thu 24 Dec | **Applications:** proposal form from insurer-defined fields (JSON schema), material-fact notices, draft save, uploads to MinIO with 15-min links, photo time + GPS, application state machine (12 states), underwriter queue, request info (clock pauses), quote (insured summary, terms, frequencies, validity), decline → *Decline awaiting approval* → second underwriter, application status screen, health answers encrypted + `staff_permission`. | UC-02 and UC-06 |
+| 5 | Thu 24 Dec | **Applications:** proposal form from insurer-defined fields (JSON schema), material-fact notices, draft save, uploads to MinIO with 15-min links, photo time + GPS, application state machine (12 states), underwriter queue, request info (clock pauses), quote (insured summary, terms, frequencies, validity), decline → *Decline awaiting approval* → second underwriter, application status screen, health answers encrypted + `staff_permission`; **beneficiaries step** (`PUT /applications/{id}/beneficiaries`, shares total 100, FR-P-14); applications with health content go only to permitted underwriters, hidden for others (FR-S-18). Seed product: the Funeral Cover demo, figures marked illustrative. | UC-02 and UC-06 |
 | 6 | Mon 28 Dec | **Sign and pay:** one-screen summary, confirmation with content version, SMS signing (5 min, version-bound, 3 tries, 30-min lock), quote frozen, mock mobile money with signed callback + status check, payment states (Initiated / Pending / Successful / Failed / Timed out), policy activation in one transaction, receipt in app + SMS, payment history and breakdown, failed-payment screen with retry. Reconciliation job. | UC-03: a test policy bought end to end |
-| 7 | Tue 29 Dec | **Claims:** claim guide (deadline from incident date, checklist per type), report claim with Idempotency-Key and client draft ID, late flag, photos + documents, claim state machine (9 states), staff claims queue, request documents (clock pauses), assessment, approve with amount + excess (above limit → claims manager approval), decline citing clause → second officer, adjuster findings, messages. | UC-04 and UC-07 |
+| 7 | Tue 29 Dec | **Claims:** claim guide (deadline from incident date, checklist per type), report claim with Idempotency-Key and client draft ID, late flag, photos + documents, claim state machine (9 states), staff claims queue, request documents (clock pauses), assessment, approve with amount + excess (above limit → claims manager approval), decline citing clause → second officer, adjuster findings, messages (typed sender); claims with health content only for permitted officers (FR-S-18); beneficiaries shown on the claim. | UC-04 and UC-07 |
 | 8 | Wed 30 Dec | **Offline and follow-up:** encrypted offline claim draft on the phone + sync; stage tracker with written reasons; review request within 30 days + complaint route; notifications (SMS mock + in-app; no IDs or health data; retry twice then in-app); jobs: SMS retry, quote expiry, overdue claims, auto-close after 30 days, instalment reminders + grace / pause / cancel; waiting board with time waited. | UC-05; offline claim synced after airplane mode |
-| 9 | Thu 31 Dec | **Insurer operations (cut line):** client list + record with reason logged (full ID needs a further reason), audit log search, data requests (copy / correction / deletion + letter), complaints queue with reply-by and escalation, CSV export for the core system, staff roles/limits screen with second-administrator approval, finance view (payments, failed payments, manual matching), products/claim types/payment rules editable from the dashboard. | UC-08 plus the ops screens |
+| 9 | Thu 31 Dec | **Insurer operations (cut line):** client list + record with reason logged (full ID needs a further reason), audit log search, data requests (copy / correction / deletion + letter; copy includes health data and goes out as an SMS download link; a health correction is routed to a permitted underwriter or claims officer), complaints queue with reply-by and escalation, CSV export for the core system, staff roles/limits screen and *See health answers* permission with second-administrator approval, sign-in provider settings (change needs a second administrator), finance view (payments, failed payments, manual matching), products/claim types/payment rules editable from the dashboard. | UC-08 plus the ops screens |
 | 10 | Sat 2 Jan | **Finish:** end-to-end tests for Learn, Apply, Pay, Claim; fix list from the week; demo seed data; README with run steps and the requirement checklist; demo script for UC-01 to UC-08; count of Musts delivered. | Full demo to the supervisor |
 
 ### Expected result
-If Days 1–9 land, **51 of 55 Musts** work in full (93%). The other four: FR-N-01 has SMS and
+If Days 1–9 land, **54 of 58 Musts** work in full (93%). The other four: FR-N-01 has SMS and
 in-app messages but no push, FR-S-10 has only the main items editable, FR-S-16 has no refunds, and
-FR-M-07 (renewal offers) waits until after the deadline. If Day 9 is cut, the count is **44 of 55,
-exactly 80%**, so Day 9 should be cut only in part: client record, data requests and complaints
+FR-M-07 (renewal offers) waits until after the deadline. If Day 9 is cut, the count is **47 of 58,
+81%**, so Day 9 should be cut only in part: client record, data requests and complaints
 first. Appendix A has the exact mapping.
 
 ## 5. After the deadline (rest of version 1)
@@ -117,7 +117,9 @@ first. Appendix A has the exact mapping.
    timed restore, monitoring.
 5. Should and Could items, AI assistant, translations.
 
-## 6. Document conflicts — all settled in v1.3
+## 6. Document conflicts and later decisions
+
+### Settled in v1.3
 
 | # | Conflict | Settled as | In the build |
 |---|---|---|---|
@@ -133,6 +135,21 @@ first. Appendix A has the exact mapping.
 Also closed in the re-issued SDD 1.3 (3.9 viii): approvals above a limit keep the claim in Under
 assessment; `staff_permission` table (grants approved by a second administrator); Withdrawn from
 any state before Signed; `staff_users.idp_subject`.
+
+### Added in v1.4–v1.6
+| Version | Change | In the build |
+|---|---|---|
+| 1.4 | FR-S-19: staff sign-in accepted only for a verified email in the insurer's domain (Google: `hd` claim, checked on the server), person found by provider user ID, else *No access yet*; no password, backup-code or reset screens | Day 2 |
+| 1.4 | FR-S-18: health data defined (health answers, medical documents, illness/injury/treatment claim details); only permitted underwriters and claims officers see or decide it | Day 2 (rule), Days 5 and 7 (queues) |
+| 1.4 | FR-S-13: data-request copy includes health data, sent as an SMS download link; compliance officer has no health permission, so health corrections go to a permitted officer | Day 9 |
+| 1.4 | Google Workspace and Microsoft work accounts both work through OIDC; personal Google accounts are not allowed | Provider settings, Day 9 |
+| 1.5 | Typed actors on `claim_events` and senders on `messages`; `policies.client_id` tied to the confirmation; `beneficiaries` table and FR-P-14 | **Done:** V10 migration |
+| 1.6 | Data flow diagrams redrawn; Funeral Cover screens are an illustrative demo (UGX 5,000,000 cover, UGX 24,000 premium, 48-hour payout, 3-month exclusion are placeholders) | Seed data marked as demo |
+| 1.6 | Open item 6.6-x: how the API registers with the OIDC provider | Proposed answer: the API needs no registration; it only validates tokens (issuer, audience, signature). The dashboard is a public client using PKCE with no secret, as the Keycloak realm already has it |
+
+Not designed yet (SDD 6.6-ix): changing beneficiaries after the policy starts, and covered persons.
+Not validated yet: roles and approval limits with the Insurance Training College supervisors, so
+limits are kept as data in `role_permission`, never in code.
 
 ### Build notes
 - Every table has `insurer_id`, even where the ERD leaves it out (e.g. `approval`, `complaint`).
@@ -154,10 +171,11 @@ any state before Signed; `staff_users.idp_subject`.
 | Expo offline storage on a real phone | Test on the phone from Day 2, not only in the browser |
 | Review becomes the bottleneck | Each day's code is one module with a short summary of what to read first |
 | Holiday days lost | Dates are a proposal; the order of days matters more than the dates |
+| Supervisors change roles or limits | Limits and ceilings live in `role_permission`; a change is data, not code |
 
 ---
 
-## Appendix A — Every SRS 1.3 requirement and when it is delivered
+## Appendix A — Every SRS 1.6 requirement and when it is delivered
 
 D1–D10 = build day; **Partial** = works in part (what is missing is noted); **Mock** = works
 against a mock service; **Later** = after the deadline. M = Must, S = Should, C = Could.
@@ -171,7 +189,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-A-04 | M | Privacy summary, consents with notice version | D2 |
 | FR-A-05 | M | Client requests copy / correction / deletion | D9 |
 | FR-A-06 | S | Choose language; English fallback | Later (language field D2) |
-| FR-A-07 | M | Staff sign in through OIDC; role-limited | D2 |
+| FR-A-07 | M | Staff sign in through OIDC (password, 2FA, resets at the provider); split names; role-limited | D2 |
 | FR-A-08 | M | 4-digit PIN, mobile money PIN warning | D2 |
 | FR-A-09 | M | Re-consent when the notice changes | D2 |
 | FR-A-10 | S | Profile and settings | Later (sign out D2) |
@@ -210,6 +228,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-P-11 | M | Application stage; told when quote ready | D5 (in-app + Mock SMS) |
 | FR-P-12 | M | Info requested; clock pauses | D5 |
 | FR-P-13 | M | Decline needs second underwriter; plain reason | D5 |
+| FR-P-14 | M | Beneficiaries: names, relationship, phone, share; total 100; frozen at signing; never in SMS/push | D5 (table done D1) |
 
 ### Payments (M)
 | ID | Pri | Requirement (short) | When |
@@ -271,13 +290,15 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-S-08 | S | Covered / not-covered conflict flags | D3 |
 | FR-S-09 | S | Staff answer questions | Later |
 | FR-S-10 | M | Products, rules, forms, claim types managed from dashboard | **Partial** D3, D5, D9 (messages, FAQ, branding screens Later) |
-| FR-S-11 | M | Staff roles, limits, health permission; second administrator | D9 (invites through Keycloak) |
+| FR-S-11 | M | Staff invites (72 h, start at provider sign-in), roles, limits, health permission; second administrator | D9 (invites through Keycloak) |
 | FR-S-12 | M | Client record with reason logged | D9 |
-| FR-S-13 | M | Data requests with letter | D9 |
+| FR-S-13 | M | Data requests with letter; health corrections to a permitted officer | D9 |
 | FR-S-14 | M | Complaints queue and escalation | D9 |
 | FR-S-15 | S | Policies by state | D9 (list filter) |
 | FR-S-16 | M | Payments, failed payments, matching, refunds | **Partial** D9 (refunds Later) |
 | FR-S-17 | S | Monthly reports | Later |
+| FR-S-18 | M | Health data defined; only permitted officers see or decide it | D2, D5, D7 |
+| FR-S-19 | M | Staff sign-in: verified email in insurer's domain, linked provider user ID | D2 |
 
 ### External interfaces (EIR)
 | ID | Pri | Requirement (short) | When |
@@ -309,7 +330,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | NFR-S-02 | M | TLS, pinning, signed callbacks | D6 (callbacks); TLS + pinning Later |
 | NFR-S-03 | M | Role-limited records, attempt limits, validation | D2 onward |
 | NFR-S-04 | M | Encryption, health key, 15-min links, insurer separation | D5 (fields, links), D1 (insurer_id); disk encryption + RLS Later |
-| NFR-S-05 | M | Staff 2FA, append-only audit, DPIA | D1 (audit), D2 (Keycloak 2FA); DPIA Later |
+| NFR-S-05 | M | Staff 2FA set at the insurer's provider, append-only audit, DPIA | D1 (audit), D2 (Keycloak 2FA); DPIA Later |
 | NFR-S-06 | M | AI contract | Later (with AI) |
 | NFR-M-01 | M | Publish content without app update | D3–D4 |
 | NFR-M-02 | M | Automated tests for the four flows | D1 (CI), D10 (E2E) |
@@ -324,7 +345,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | NFR-U-03 | M | 360 px, scaling, contrast, labels | Built in from D2; audited Later |
 | NFR-L-01 | S | Four languages | Later |
 
-**Must FR count** (checked by script): 55 total. Full by D8: 44. Full by D9: 51. Partial:
+**Must FR count** (checked by script): 58 total. Full by D8: 47. Full by D9: 54. Partial:
 FR-N-01 (no push), FR-S-10, FR-S-16. Later: FR-M-07. FR-AI-03 counts only if the assistant is built.
 
 ## Appendix B — Design rules from the SDD that are easy to miss
@@ -356,6 +377,11 @@ FR-N-01 (no push), FR-S-10, FR-S-16. Later: FR-M-07. FR-AI-03 counts only if the
 | Outside calls retried with growing delays; failed-jobs list | 5.3 | D8 |
 | Modules switch on per insurer (feature flags) | 6.3 | D1 |
 | Reversible migrations | 6.3 | D1 |
+| Staff domain check on the server (the sign-in hint is not a control); find staff by provider user ID, never by email | 5.2.1 | D2 |
+| Health data hidden from anyone without the permission, who also cannot decide it | 5.2.2 | D5, D7 |
+| Beneficiaries frozen at signing; never in SMS or push | 3.11 | D1 (trigger), D5 |
+| Typed actors: a check allows only the id matching the type | 3.11 | D1 (V10) |
+| If a diagram and the text disagree, the text and data model (3.1–3.5) rule | 3.12 | Always |
 
 ## Appendix C — Scheduled jobs
 

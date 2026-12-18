@@ -1,7 +1,7 @@
 # UgaInsurance
 
 A mobile platform that lets clients understand an insurance policy before they sign, then apply,
-pay and claim from their phones. Design: [docs/](docs/) (SRS 1.3, SDD 1.3, UML).
+pay and claim from their phones. Design: [docs/](docs/) (SRS 1.6, SDD 1.6, UML).
 Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Schema and entities: [docs/SCHEMA_GUIDE.md](docs/SCHEMA_GUIDE.md).
 
 ## Layout
