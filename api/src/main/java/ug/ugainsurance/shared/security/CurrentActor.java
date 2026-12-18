@@ -1,12 +1,23 @@
 package ug.ugainsurance.shared.security;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
-/**
- * Gives the signed-in actor of the current request. Until sign-in is built (Day 2) the only
- * implementation returns empty; the security setup then provides the real one from the token.
- */
-public interface CurrentActor {
+/** The signed-in client or staff member of the current request, from its token. */
+@Component
+public class CurrentActor {
 
-    Optional<Actor> current();
+    public Optional<Actor> current() {
+        if (SecurityContextHolder.getContext().getAuthentication() instanceof ActorAuthentication auth) {
+            return Optional.ofNullable(auth.actor());
+        }
+        return Optional.empty();
+    }
+
+    /** The signed-in actor; a request without one never reaches code that calls this. */
+    public Actor require() {
+        return current().orElseThrow(() -> new IllegalStateException("No signed-in actor for this request"));
+    }
 }

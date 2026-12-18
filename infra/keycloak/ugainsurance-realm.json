@@ -91,12 +91,26 @@
             "id.token.claim": "true",
             "userinfo.token.claim": "true"
           }
+        },
+        {
+          "name": "hosted domain",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "hd",
+            "claim.value": "demo.ugainsurance.test",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
         }
       ]
     }
   ],
   "users": [
     {
+      "id": "16c67d45-67ab-5ef7-b56e-30414f04ecaf",
       "username": "underwriter",
       "email": "underwriter@demo.ugainsurance.test",
       "emailVerified": true,
@@ -115,6 +129,7 @@
       ]
     },
     {
+      "id": "637efb98-e807-57f6-ab10-cdbdfadae35d",
       "username": "claims.officer",
       "email": "claims.officer@demo.ugainsurance.test",
       "emailVerified": true,
@@ -133,6 +148,7 @@
       ]
     },
     {
+      "id": "60510aca-b30a-537a-b055-f32dc75b1a2a",
       "username": "claims.manager",
       "email": "claims.manager@demo.ugainsurance.test",
       "emailVerified": true,
@@ -151,6 +167,7 @@
       ]
     },
     {
+      "id": "166b1a5b-e98e-5725-813c-44a6c366d3aa",
       "username": "content.editor",
       "email": "content.editor@demo.ugainsurance.test",
       "emailVerified": true,
@@ -169,6 +186,7 @@
       ]
     },
     {
+      "id": "0f2db0e3-3d0e-5a0b-b0df-58903f0b8233",
       "username": "compliance.officer",
       "email": "compliance.officer@demo.ugainsurance.test",
       "emailVerified": true,
@@ -187,6 +205,7 @@
       ]
     },
     {
+      "id": "c0b7599a-5436-5f71-a331-2ee5645a36d1",
       "username": "finance.officer",
       "email": "finance.officer@demo.ugainsurance.test",
       "emailVerified": true,
@@ -205,6 +224,7 @@
       ]
     },
     {
+      "id": "8bcfd045-31fd-5f75-984b-5b65bba30fd3",
       "username": "administrator",
       "email": "administrator@demo.ugainsurance.test",
       "emailVerified": true,
@@ -223,6 +243,7 @@
       ]
     },
     {
+      "id": "9fcb0525-60e9-5d86-b24a-ec2f09a1ced3",
       "username": "underwriter2",
       "email": "underwriter2@demo.ugainsurance.test",
       "emailVerified": true,
@@ -241,6 +262,7 @@
       ]
     },
     {
+      "id": "6e2cb01c-cecb-54a2-92d7-b7708e9a2ba8",
       "username": "claims.officer2",
       "email": "claims.officer2@demo.ugainsurance.test",
       "emailVerified": true,
@@ -259,6 +281,7 @@
       ]
     },
     {
+      "id": "7e86047c-7869-5cf6-9150-86ed41946817",
       "username": "administrator2",
       "email": "administrator2@demo.ugainsurance.test",
       "emailVerified": true,

@@ -8,10 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,13 +17,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
-import ug.ugainsurance.shared.security.Actor;
-import ug.ugainsurance.shared.security.CurrentActor;
+import ug.ugainsurance.shared.security.ClientTokens;
 import ug.ugainsurance.shared.tenant.InsurerContext;
 import ug.ugainsurance.shared.web.ApiException;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -40,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * real HTTP requests to a test-only controller. Uses the local database and the seeded "demo" insurer.
  */
 @SpringBootTest
-@AutoConfigureMockMvc
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @Import(SharedWebTests.TestSetup.class)
 class SharedWebTests {
 
@@ -205,10 +201,13 @@ class SharedWebTests {
             return new TestController();
         }
 
+        /** Every request in these tests is signed in as a client of the demo insurer. */
         @Bean
-        @Primary
-        CurrentActor signedInClient() {
-            return () -> Optional.of(Actor.client(CLIENT_ID));
+        org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer signedInClient(ClientTokens tokens, JdbcTemplate jdbc) {
+            return builder -> {
+                UUID demo = jdbc.queryForObject("select id from insurers where code = 'demo'", UUID.class);
+                builder.defaultRequest(post("/").header("Authorization", "Bearer " + tokens.accessToken(CLIENT_ID, demo, "test-device")));
+            };
         }
     }
 }

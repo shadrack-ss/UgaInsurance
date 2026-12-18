@@ -50,3 +50,8 @@ ugainsurance:
     # Made-up data: real SMS only to allow-listed numbers. Production sets SMS_DEMO_ENVIRONMENT=false.
     demo-environment: ${SMS_DEMO_ENVIRONMENT:true}
     allowlist: ${SMS_ALLOWLIST:}
+  security:
+    # Signs client access tokens and sign-up tickets (HS256, at least 32 bytes). Required outside dev.
+    client-token-secret: ${CLIENT_TOKEN_SECRET:}
+    # Secret mixed into PIN and SMS-code hashes, kept outside the database (SDD 5.2.1). Required outside dev.
+    pepper: ${PIN_PEPPER:}

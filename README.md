@@ -66,6 +66,24 @@ curl -X POST localhost:8080/dev/sms/test -H 'Content-Type: application/json' \
 Production sets `SMS_DEMO_ENVIRONMENT=false`. An account made on EgoSMS's newer platform also needs
 `EGOSMS_API_URL=https://comms.egosms.co/api/v1/json/`.
 
+## Signing in (Day 2)
+
+**Clients (phone app).** Welcome → phone and SMS code → name → privacy summary → consents → 4-digit
+PIN. In mock SMS mode the code is in `GET /dev/sms/outbox`. Log-in is phone + PIN; a phone the
+account has not seen also needs an SMS code. "Forgot your PIN?" sends a code, then a new PIN ends the
+sessions on other phones. Five wrong PINs lock log-in for 30 minutes.
+
+**Staff (dashboard).** "Sign in with your organisation account" goes to the local Keycloak at
+`localhost:8180`. The ten demo staff (usernames such as `underwriter`, `claims.officer`,
+`administrator`) and their dev-only password are in `infra/keycloak/ugainsurance-realm.json`.
+The API lets a staff token in only when the email is verified and in the insurer's domain, and the
+provider's user ID is linked to a `staff_users` row; anyone else sees "No access yet".
+
+After changing the realm file, re-import it: `docker compose -f infra/docker-compose.yml up -d --force-recreate keycloak`.
+
+**Secrets.** Outside the dev profile the API refuses to start without `CLIENT_TOKEN_SECRET` (signs
+client tokens, 32+ bytes) and `PIN_PEPPER` (mixed into PIN and code hashes, kept outside the database).
+
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).
 - Errors share one shape: `{ "code": "...", "message": "...", "field": "..." }` (plus RFC 9457 fields).

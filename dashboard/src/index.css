@@ -1,9 +1,25 @@
+@import '@fontsource/domine/700.css';
+@import '@fontsource/nunito-sans/400.css';
+@import '@fontsource/nunito-sans/600.css';
+@import '@fontsource/nunito-sans/700.css';
+
+/* Design tokens from the Figma file "UgaInsurance – App screens" */
 :root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --primary: #276b66;
+  --primary-soft: #e3efec;
+  --on-primary: #ffffff;
+  --ink: #0f2a2e;
+  --text: #1b2a2c;
+  --text-muted: #5e696b;
+  --bg: #f6f4ee;
+  --surface: #fffdf8;
+  --border: #e2ded3;
+  --danger: #a3261b;
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
 }
 
-body {
-  margin: 0;
-  background: #fff;
-}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { font-family: 'Domine', Georgia, serif; color: var(--ink); margin: 0; }

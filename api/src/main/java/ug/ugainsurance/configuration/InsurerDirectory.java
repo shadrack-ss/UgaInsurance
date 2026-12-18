@@ -28,13 +28,30 @@ public class InsurerDirectory {
     public enum Module { LEARN, APPLY, CLAIM }
 
     /** What a request needs to know about its insurer. */
-    public record InsurerInfo(UUID id, String code, Map<String, Object> enabledModules) {
+    public record InsurerInfo(UUID id, String code, String name, Map<String, Object> enabledModules,
+                              Optional<StaffSignInSettings> staffSignIn, String privacyNoticeVersion,
+                              String privacyNoticeChanges) {
 
         public boolean enabled(Module module) {
             // Missing switch = on, so a new module is not hidden by an older settings row
             return !Boolean.FALSE.equals(enabledModules.get(module.name().toLowerCase()));
         }
     }
+
+    /**
+     * How the insurer's staff sign in (insurers.settings.staffSignIn; SRS FR-S-19, SDD 6.6).
+     *
+     * @param provider "google_workspace", "microsoft_entra" or "oidc"
+     * @param domain   only verified emails in this domain may sign in, e.g. "insurer.co.ug"
+     * @param issuer   the provider's issuer address; tokens from any other issuer are refused
+     * @param audience the audience staff tokens must carry; "ugainsurance-api" if not set
+     * @param clientId the dashboard's client ID at the provider
+     */
+    public record StaffSignInSettings(String provider, String domain, String issuer, String audience, String clientId) {
+    }
+
+    /** Used when an insurer has not set its own privacy notice version yet. */
+    public static final String DEFAULT_NOTICE_VERSION = "1.0";
 
     private static final Duration CACHE_FOR = Duration.ofMinutes(1);
 
@@ -76,13 +93,50 @@ public class InsurerDirectory {
         return insurers.findAll().stream().map(Insurer::getId).toList();
     }
 
+    @Transactional(readOnly = true)
+    public Optional<InsurerInfo> findById(UUID id) {
+        return insurers.findById(id).flatMap(i -> findByCode(i.getCode()));
+    }
+
+    /** Every insurer, cached for a minute; used by staff sign-in to know the trusted issuers. */
+    @Transactional(readOnly = true)
+    public List<InsurerInfo> all() {
+        Instant now = clock.instant();
+        CachedList cached = allCache;
+        if (cached != null && cached.until().isAfter(now)) {
+            return cached.infos();
+        }
+        List<InsurerInfo> infos = insurers.findAll().stream().map(InsurerDirectory::toInfo).toList();
+        allCache = new CachedList(infos, now.plus(CACHE_FOR));
+        return infos;
+    }
+
     /** Drop the cache, e.g. after the dashboard changes an insurer's settings. */
     public void evict(String code) {
         byCode.remove(code);
+        allCache = null;
     }
+
+    private record CachedList(List<InsurerInfo> infos, Instant until) {
+    }
+
+    private volatile CachedList allCache;
 
     private static InsurerInfo toInfo(Insurer insurer) {
         Map<String, Object> modules = insurer.getEnabledModules() == null ? Map.of() : Map.copyOf(insurer.getEnabledModules());
-        return new InsurerInfo(insurer.getId(), insurer.getCode(), modules);
+        Map<String, Object> settings = insurer.getSettings() == null ? Map.of() : insurer.getSettings();
+        Optional<StaffSignInSettings> signIn = Optional.empty();
+        if (settings.get("staffSignIn") instanceof Map<?, ?> m && m.get("issuer") instanceof String issuer
+                && m.get("domain") instanceof String domain) {
+            signIn = Optional.of(new StaffSignInSettings(text(m.get("provider"), "oidc"), domain.toLowerCase(),
+                    issuer, text(m.get("audience"), "ugainsurance-api"), text(m.get("clientId"), null)));
+        }
+        return new InsurerInfo(insurer.getId(), insurer.getCode(), insurer.getName(), modules, signIn,
+                text(settings.get("privacyNoticeVersion"), DEFAULT_NOTICE_VERSION),
+                text(settings.get("privacyNoticeChanges"), null));
+    }
+
+    private static String text(Object value, String fallback) {
+        return value instanceof String s && !s.isBlank() ? s : fallback;
     }
 }

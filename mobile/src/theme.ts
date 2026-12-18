@@ -1,0 +1,34 @@
+/** Design tokens from the Figma file "UgaInsurance – App screens" (colour variables and text). */
+export const colors = {
+  primary: '#276b66',
+  primarySoft: '#e3efec',
+  onPrimary: '#ffffff',
+  ink: '#0f2a2e',
+  text: '#1b2a2c',
+  textMuted: '#5e696b',
+  bg: '#f6f4ee',
+  surface: '#fffdf8',
+  border: '#e2ded3',
+  accent: '#a04c10',
+  danger: '#a3261b',
+  dangerSoft: '#f8e6e3',
+  disabled: '#9fbfbb',
+};
+
+/** Headings use Domine, everything else Nunito Sans (loaded in app/_layout.tsx). */
+export const fonts = {
+  heading: 'Domine_700Bold',
+  regular: 'NunitoSans_400Regular',
+  semibold: 'NunitoSans_600SemiBold',
+  bold: 'NunitoSans_700Bold',
+  extrabold: 'NunitoSans_800ExtraBold',
+};
+
+export const type = {
+  title: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 32, color: colors.ink },
+  subtitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
+  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
+  label: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.ink },
+  small: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+  link: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
+} as const;
