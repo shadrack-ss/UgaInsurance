@@ -1,7 +1,16 @@
-# Schema guide — writing the tables yourself
+# Schema guide
 
-You write the SQL; this guide gives the conventions, the order, and the tables and columns the
-build needs that the two ERDs do not show. Source: SDD 1.3 sections 3.1, 3.1.1, 3.7.2, 5.2.
+The conventions, the order, and the tables and columns the build needs that the two ERDs do not
+show. Source: SDD 1.3 sections 3.1, 3.1.1, 3.7.2, 5.2.
+
+**Status (18 Dec 2026):** V1–V8 are written in `api/src/main/resources/db/migration/` following
+this guide: 39 tables. Differences from the ERD worth knowing:
+- `products.class` is `business_class` (`class` is a Java keyword).
+- `policies` starts as `awaiting_payment` when the client signs, because the first payment needs a
+  policy row to point to (the ERD links payments to policies). It becomes `active` on payment.
+- `reading_progress` has its own `id` plus unique (client_id, card_id), instead of a two-column key.
+- `claim_findings` holds adjuster / assessor / investigator findings (FR-C-14).
+- `audit_events` and `claim_events` refuse UPDATE and DELETE through a trigger.
 
 ## 1. Where the SQL goes
 
