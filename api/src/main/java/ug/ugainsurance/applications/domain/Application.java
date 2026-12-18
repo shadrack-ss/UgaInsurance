@@ -1,0 +1,249 @@
+package ug.ugainsurance.applications.domain;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "applications")
+public class Application {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    @Column(name = "id", nullable = false)
+    private UUID id;
+
+    @NotNull
+    @Column(name = "insurer_id", nullable = false)
+    private UUID insurerId;
+
+    @NotNull
+    @Column(name = "client_id", nullable = false)
+    private UUID clientId;
+
+    @NotNull
+    @Column(name = "product_id", nullable = false)
+    private UUID productId;
+
+    @Column(name = "content_version_id")
+    private UUID contentVersionId;
+
+    @Column(name = "assigned_to")
+    private UUID assignedToId;
+
+    @NotNull
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "answers", nullable = false)
+    private Map<String, Object> answers = new HashMap<>();
+
+    @Column(name = "health_answers_enc")
+    private byte[] healthAnswersEnc;
+
+    @NotNull
+    @Column(name = "status", nullable = false, length = Integer.MAX_VALUE)
+    private String status = "draft";
+
+    @Column(name = "submitted_at")
+    private OffsetDateTime submittedAt;
+
+    @Column(name = "info_request_note", length = Integer.MAX_VALUE)
+    private String infoRequestNote;
+
+    @Column(name = "info_requested_at")
+    private OffsetDateTime infoRequestedAt;
+
+    @Column(name = "info_due_at")
+    private OffsetDateTime infoDueAt;
+
+    @NotNull
+    @Column(name = "clock_paused_seconds", nullable = false)
+    private Long clockPausedSeconds = 0L;
+
+    @Column(name = "decision_reason", length = Integer.MAX_VALUE)
+    private String decisionReason;
+
+    @Column(name = "decline_guideline", length = Integer.MAX_VALUE)
+    private String declineGuideline;
+
+    @Column(name = "reapply_after")
+    private LocalDate reapplyAfter;
+
+    @Column(name = "withdrawn_at")
+    private OffsetDateTime withdrawnAt;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false)
+    private OffsetDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private OffsetDateTime updatedAt;
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public UUID getInsurerId() {
+        return insurerId;
+    }
+
+    public void setInsurerId(UUID insurerId) {
+        this.insurerId = insurerId;
+    }
+
+    public UUID getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(UUID clientId) {
+        this.clientId = clientId;
+    }
+
+    public UUID getProductId() {
+        return productId;
+    }
+
+    public void setProductId(UUID productId) {
+        this.productId = productId;
+    }
+
+    public UUID getContentVersionId() {
+        return contentVersionId;
+    }
+
+    public void setContentVersionId(UUID contentVersionId) {
+        this.contentVersionId = contentVersionId;
+    }
+
+    public UUID getAssignedToId() {
+        return assignedToId;
+    }
+
+    public void setAssignedToId(UUID assignedToId) {
+        this.assignedToId = assignedToId;
+    }
+
+    public Map<String, Object> getAnswers() {
+        return answers;
+    }
+
+    public void setAnswers(Map<String, Object> answers) {
+        this.answers = answers;
+    }
+
+    public byte[] getHealthAnswersEnc() {
+        return healthAnswersEnc;
+    }
+
+    public void setHealthAnswersEnc(byte[] healthAnswersEnc) {
+        this.healthAnswersEnc = healthAnswersEnc;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public OffsetDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(OffsetDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public String getInfoRequestNote() {
+        return infoRequestNote;
+    }
+
+    public void setInfoRequestNote(String infoRequestNote) {
+        this.infoRequestNote = infoRequestNote;
+    }
+
+    public OffsetDateTime getInfoRequestedAt() {
+        return infoRequestedAt;
+    }
+
+    public void setInfoRequestedAt(OffsetDateTime infoRequestedAt) {
+        this.infoRequestedAt = infoRequestedAt;
+    }
+
+    public OffsetDateTime getInfoDueAt() {
+        return infoDueAt;
+    }
+
+    public void setInfoDueAt(OffsetDateTime infoDueAt) {
+        this.infoDueAt = infoDueAt;
+    }
+
+    public Long getClockPausedSeconds() {
+        return clockPausedSeconds;
+    }
+
+    public void setClockPausedSeconds(Long clockPausedSeconds) {
+        this.clockPausedSeconds = clockPausedSeconds;
+    }
+
+    public String getDecisionReason() {
+        return decisionReason;
+    }
+
+    public void setDecisionReason(String decisionReason) {
+        this.decisionReason = decisionReason;
+    }
+
+    public String getDeclineGuideline() {
+        return declineGuideline;
+    }
+
+    public void setDeclineGuideline(String declineGuideline) {
+        this.declineGuideline = declineGuideline;
+    }
+
+    public LocalDate getReapplyAfter() {
+        return reapplyAfter;
+    }
+
+    public void setReapplyAfter(LocalDate reapplyAfter) {
+        this.reapplyAfter = reapplyAfter;
+    }
+
+    public OffsetDateTime getWithdrawnAt() {
+        return withdrawnAt;
+    }
+
+    public void setWithdrawnAt(OffsetDateTime withdrawnAt) {
+        this.withdrawnAt = withdrawnAt;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(OffsetDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(OffsetDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

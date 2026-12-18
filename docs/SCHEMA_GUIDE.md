@@ -120,3 +120,32 @@ Fix after generating (the generator can't know these):
 - Relations across modules (e.g. `claims.policy_id`): keep a plain `UUID policyId` field instead of an
   entity reference, so modules stay separate.
 - Remove setters on append-only tables (`claim_events`, `audit_events`).
+
+## 7. Entities as they are now (18 Dec 2026)
+
+Generated with IntelliJ, then reshaped by one script so all 39 follow the same rules:
+
+| Rule | Example |
+|---|---|
+| One package per module: `ug.ugainsurance.<module>.domain` | `claims.domain.Claim`, `content.domain.Card` |
+| `@ManyToOne` only to an entity in the **same** module | `Card.version` → `ContentVersion` |
+| Links to other modules, and to the insurer, are plain UUIDs | `Claim.policyId`, `Claim.insurerId`, `Claim.assignedToId` |
+| `created_at` → `@CreationTimestamp`; `updated_at` → `@UpdateTimestamp` | |
+| Other database defaults are Java field initialisers | `status = "draft"`, `graceDays = 30`, `late = false` |
+| `geography` → JTS `Point` (x = longitude, y = latitude) | `ApplicationDocument.gps` |
+| `jsonb` arrays → `List`, objects → `Map` | `Product.paymentFrequencies` is a `List<Map<…>>` |
+| `files` table → `StoredFile` (avoids clashing with `java.io.File`) | |
+| `audit_events`, `claim_events` are `@Immutable`; `audit_events.seq` is read-only | |
+
+Module map: configuration (Insurer, ConfigVersion) · accounts (Client, ClientDevice, RefreshToken,
+OtpCode) · staff (StaffUser, RolePermission, StaffPermission, Approval) · content (Product,
+ContentVersion, Card, Check) · learn (ReadingProgress, CardViewEvent) · applications (Application,
+ApplicationDocument, ProposalField, Quote, Confirmation, SigningRecord, Policy) · payments (Payment,
+PaymentSchedule) · claims (Claim, ClaimEvent, ClaimDocument, ClaimFinding, Message) · files
+(StoredFile) · audit (AuditEvent, RecordView) · privacy (Consent, DataRequest) · questions (Question)
+· complaints (Complaint) · notifications (Notification) · shared (IdempotencyKey).
+
+Still to do, module by module as each is built: status and type fields become Java enums;
+encrypted `byte[]` fields get their converter (Day 5).
+
+`EntityMappingTests` saves and reloads jsonb, GPS and audit rows against the local database.
