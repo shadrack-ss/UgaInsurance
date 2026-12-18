@@ -48,3 +48,108 @@ from staff_users s
 join staff_users a on a.insurer_id = s.insurer_id and a.email = 'administrator@demo.ugainsurance.test'
 where s.email in ('underwriter@demo.ugainsurance.test', 'claims.officer@demo.ugainsurance.test')
 on conflict do nothing;
+
+-- Products. Motor Third Party has a published version 1 written by the content editor and
+-- approved by the compliance officer. The wording is demo text, not a real insurer's policy.
+insert into products (insurer_id, code, name, summary, category, business_class, claim_notice_days, payment_frequencies)
+select i.id, p.code, p.name, p.summary, p.category, p.business_class, 30, p.freq::jsonb
+from insurers i
+cross join (values
+    ('motor-tp', 'Motor Third Party', 'Cover the law requires for any vehicle', 'motor', 'general',
+     '[{"frequency": "yearly", "enabled": true}]'),
+    ('personal-accident', 'Personal Accident', 'Injury and death from accidents', 'personal_accident', 'general',
+     '[{"frequency": "quarterly", "enabled": true}, {"frequency": "yearly", "enabled": true}]')
+) as p (code, name, summary, category, business_class, freq)
+where i.code = 'demo'
+on conflict (insurer_id, code) do nothing;
+
+do $$
+declare
+    ins uuid;
+    prod uuid;
+    editor uuid;
+    approver uuid;
+    v uuid;
+    c uuid;
+begin
+    select id into ins from insurers where code = 'demo';
+    select id into prod from products where insurer_id = ins and code = 'motor-tp';
+    if exists (select 1 from content_versions where product_id = prod) then
+        return;
+    end if;
+    select id into editor from staff_users where email = 'content.editor@demo.ugainsurance.test';
+    select id into approver from staff_users where email = 'compliance.officer@demo.ugainsurance.test';
+
+    insert into content_versions (insurer_id, product_id, language, version_no, title, policy_wording, three_points,
+                                  status, created_by)
+    values (ins, prod, 'en', 1, 'Motor Third Party',
+            'Demo wording for development only. Replace it with the insurer''s approved policy wording.',
+            '["It pays other people you injure, not your own vehicle", "Tell the police within 24 hours", "Claim within 30 days"]',
+            'draft', editor)
+    returning id into v;
+
+    insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 1, 'general', 'MOTOR THIRD PARTY', 'What this cover is',
+            'The cover the law requires for every vehicle on a Ugandan road. It pays other people hurt in an accident you cause.',
+            '[]', null, true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 2, 'covered', 'What is covered', '',
+            '[{"tone": "covered", "label": "Injury to others", "text": "Medical costs of people your vehicle hurts"},
+              {"tone": "covered", "label": "Death of others", "text": "Compensation to their family"},
+              {"tone": "covered", "label": "Passengers", "text": "People riding with you, except the driver"}]',
+            'Section 1', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'A pedestrian is hurt by your car. Does this policy pay for their treatment?', '["Yes", "No"]', 0,
+            'Injury to other people is exactly what third party cover is for.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 3, 'not_covered', 'What is not covered', '',
+            '[{"tone": "not_covered", "label": "Your own vehicle", "text": "Repairs, fire or theft of your car"},
+              {"tone": "not_covered", "label": "Your own injuries", "text": "Treatment for you as the driver"},
+              {"tone": "not_covered", "label": "Driving without a permit", "text": "Accidents while the driver has no valid permit"}]',
+            'Section 2', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'Your own car is damaged in a crash you caused. Does this policy pay for the repairs?', '["Yes", "No"]', 1,
+            'Third party cover pays other people, not your own vehicle. Comprehensive cover pays for your car.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 4, 'limit', 'The most it pays', 'The limits come from the Motor Vehicle Insurance (Third Party Risks) Act.',
+            '[{"tone": "limit", "label": "Each accident", "text": "Up to the amount on your certificate"}]',
+            'Section 3', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 5, 'waiting_period', 'When cover starts',
+            'There is no waiting period. Cover starts on the date on your certificate, once your payment is confirmed.',
+            '[]', 'Section 4', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 6, 'excess', 'Excess',
+            'There is no excess on this cover: the injured person is paid in full, up to the limits.',
+            '[]', 'Section 5', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, example, clause_ref, is_key_fact, critical)
+    values (ins, v, 7, 'how_to_claim', 'How and when to claim',
+            'Report the accident to the police within 24 hours and to the insurer within 30 days. Keep the police report.',
+            '[]', 'Example: an accident on 1 March must reach the police by 2 March and the insurer by 31 March.',
+            'Section 6', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'How soon must you tell the police about an accident?', '["Within 24 hours", "Within 30 days", "Only if someone dies"]', 0,
+            'The police must hear about it within 24 hours; you then have 30 days to tell the insurer.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 8, 'rights', 'If you disagree',
+            'Ask the insurer to review the decision first. You can then complain to the Insurance Regulatory Authority (IRA) and appeal to the Insurance Appeals Tribunal.',
+            '[]', null, true, false);
+
+    update content_versions
+    set status = 'in_review', submitted_by = editor, submitted_at = now() - interval '2 days'
+    where id = v;
+    update content_versions
+    set status = 'published', approved_by = approver, approved_at = now() - interval '1 day', published_at = now() - interval '1 day'
+    where id = v;
+end;
+$$;

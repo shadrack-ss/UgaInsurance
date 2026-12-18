@@ -88,6 +88,9 @@ public class Product {
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
 
+    @Column(name = "summary", length = Integer.MAX_VALUE)
+    private String summary;
+
     public UUID getId() {
         return id;
     }
@@ -222,5 +225,12 @@ public class Product {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 }

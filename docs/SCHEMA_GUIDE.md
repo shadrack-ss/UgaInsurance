@@ -4,7 +4,7 @@ The conventions, the order, and the tables and columns the build needs that the 
 show. Source: SDD 1.6 sections 3.1, 3.1.1, 3.7.2, 3.11, 5.2.
 
 **Status (18 Dec 2026):** V1–V10 are written in `api/src/main/resources/db/migration/` following
-this guide: 41 tables (V9 adds `shedlock`, V10 adds `beneficiaries`). Differences from the ERD worth knowing:
+this guide: 42 tables (V9 adds `shedlock`, V10 `beneficiaries`, V11 `content_flags`). Differences from the ERD worth knowing:
 - `products.class` is `business_class` (`class` is a Java keyword).
 - `policies` starts as `awaiting_payment` when the client signs, because the first payment needs a
   policy row to point to (the ERD links payments to policies). It becomes `active` on payment.
@@ -17,6 +17,13 @@ this guide: 41 tables (V9 adds `shedlock`, V10 adds `beneficiaries`). Difference
   client_id)` references `confirmations (id, confirmed_by)`, so a policy can't name a different
   client. `beneficiaries` (FR-P-14): shares are 1–100 each; the API checks they total 100 when the
   list is replaced; a trigger refuses any change once the application is `signed` or `active`.
+- **V11 (card editor, Figma 47 and 15):** `products.summary`; `content_versions` gets `review_note`,
+  `sent_back_by/at` and `publish_at`; at most one draft / in-review / approved version per product
+  and language; `cards` gets `eyebrow`, `points` (jsonb, each with a tone: covered, not_covered,
+  waiting, limit, note) and `example` (the API keeps body + points + example at 60 words or fewer);
+  `content_flags` holds the covered / not-covered conflicts found at submit. Triggers refuse any
+  change to the cards and checks of a version that is not a draft, any edit to a published version
+  except retiring it, and deleting a published or retired version.
 - **Staff sign-in settings** (provider, company domain, directory ID or issuer, client ID; FR-S-19)
   live in `insurers.settings` under `staffSignIn`, since the data model gives them no columns.
   Changing them goes through `approval` as a `config_publish`.
@@ -68,7 +75,7 @@ versioned (SDD 6.3). Rules:
 5. **V5** `payments` · `idempotency_keys`
 6. **V6** `files` · `claims` · `claim_events` · `claim_documents` · `messages`
 7. **V7** `consent` · `question` · `complaint` · `data_request` · `record_view` · `approval` · `config_version` · `notifications` · `audit_events`
-8. **V8** indexes on foreign keys · **V9** `shedlock` · **V10** typed actors, policy-client key, `beneficiaries`
+8. **V8** indexes on foreign keys · **V9** `shedlock` · **V10** typed actors, policy-client key, `beneficiaries` · **V11** card editor fields, `content_flags`, frozen-content triggers
 
 Note `files` must exist before `application_documents`; put `files` in V4 (or move
 `application_documents` to V6). Your choice — just keep the "earlier files only" rule.
@@ -133,7 +140,7 @@ Fix after generating (the generator can't know these):
 
 ## 7. Entities as they are now (18 Dec 2026)
 
-Generated with IntelliJ, then reshaped by one script so all of them follow the same rules (`Beneficiary` was added by hand for V10):
+Generated with IntelliJ, then reshaped by one script so all of them follow the same rules (`Beneficiary` and `ContentFlag` were added by hand):
 
 | Rule | Example |
 |---|---|
@@ -149,7 +156,7 @@ Generated with IntelliJ, then reshaped by one script so all of them follow the s
 
 Module map: configuration (Insurer, ConfigVersion) · accounts (Client, ClientDevice, RefreshToken,
 OtpCode) · staff (StaffUser, RolePermission, StaffPermission, Approval) · content (Product,
-ContentVersion, Card, Check) · learn (ReadingProgress, CardViewEvent) · applications (Application,
+ContentVersion, Card, Check, ContentFlag) · learn (ReadingProgress, CardViewEvent) · applications (Application,
 ApplicationDocument, Beneficiary, ProposalField, Quote, Confirmation, SigningRecord, Policy) · payments (Payment,
 PaymentSchedule) · claims (Claim, ClaimEvent, ClaimDocument, ClaimFinding, Message) · files
 (StoredFile) · audit (AuditEvent, RecordView) · privacy (Consent, DataRequest) · questions (Question)

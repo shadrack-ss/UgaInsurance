@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { User } from 'oidc-client-ts'
-import { fetchStaffMe, oidc, ROLE_NAMES } from './auth'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { fetchStaffMe, oidc } from './auth'
+import { Layout } from './components/Layout'
+import { Approvals } from './pages/Approvals'
+import { Home } from './pages/Home'
+import { Products } from './pages/Products'
+import { VersionPage } from './pages/VersionPage'
 import type { Problem, StaffMe } from './auth'
 import './App.css'
 
@@ -88,27 +94,21 @@ export default function App() {
   )
 }
 
-/** Day 2 placeholder for the signed-in dashboard; the waiting board and queues come next. */
+/** Signed in: the sidebar layout and the pages built so far. */
 function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
-  const name = [me.firstName, me.middleName, me.surname].filter(Boolean).join(' ')
   return (
-    <div className="app">
-      <header className="topbar">
-        <span className="wordmark dark">UgaInsurance</span>
-        <span className="who">{name} · {ROLE_NAMES[me.role] ?? me.role}</span>
-        <button className="secondary" onClick={onSignOut}>Sign out</button>
-      </header>
-      <main className="content">
-        <h1>Welcome, {me.firstName}</h1>
-        <dl className="facts">
-          <dt>Role</dt><dd>{ROLE_NAMES[me.role] ?? me.role}</dd>
-          <dt>Work email</dt><dd>{me.email}</dd>
-          <dt>Approval limit</dt><dd>{me.approvalLimitUgx > 0 ? `UGX ${me.approvalLimitUgx.toLocaleString('en-UG')}` : 'None'}</dd>
-          <dt>Health answers</dt><dd>{me.healthAccess ? 'You can see them' : 'Hidden for you'}</dd>
-        </dl>
-        <p className="muted">Your queues appear here from the next build days.</p>
-      </main>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout me={me} onSignOut={onSignOut} />}>
+          <Route index element={<Home me={me} />} />
+          <Route path="content" element={<Products me={me} mode="content" />} />
+          <Route path="content/versions/:id" element={<VersionPage me={me} />} />
+          <Route path="setup/products" element={<Products me={me} mode="setup" />} />
+          <Route path="approvals" element={<Approvals me={me} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 

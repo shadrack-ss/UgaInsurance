@@ -84,6 +84,15 @@ After changing the realm file, re-import it: `docker compose -f infra/docker-com
 **Secrets.** Outside the dev profile the API refuses to start without `CLIENT_TOKEN_SECRET` (signs
 client tokens, 32+ bytes) and `PIN_PEPPER` (mixed into PIN and code hashes, kept outside the database).
 
+## Content (Day 3)
+
+Sign in as `content.editor` → **Content** → *New version* on Motor Third Party copies the live
+cards into a draft; edit, **Save**, **Submit for review**. Then sign in as `compliance.officer` →
+**Approvals** → *Review*: resolve each conflict flag (a term on both a covered and a not-covered
+card) and **Publish**, which retires the previous version. Nobody can approve their own work, and
+a published version can never be edited (the database refuses it). **Setup** lists products and
+lets an administrator or content editor add one.
+
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).
 - Errors share one shape: `{ "code": "...", "message": "...", "field": "..." }` (plus RFC 9457 fields).

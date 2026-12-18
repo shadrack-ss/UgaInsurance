@@ -1,0 +1,42 @@
+package ug.ugainsurance.staff;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ug.ugainsurance.staff.infrastructure.StaffUserRepository;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Staff names and roles for other modules' screens ("Submitted by Brian Ouma, content editor"). */
+@Service
+public class StaffDirectory {
+
+    public record Person(UUID id, String name, String role) {
+    }
+
+    private final StaffUserRepository staff;
+
+    public StaffDirectory(StaffUserRepository staff) {
+        this.staff = staff;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Person> find(UUID id) {
+        return id == null ? Optional.empty() : staff.findById(id).map(StaffDirectory::person);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, Person> findAll(Collection<UUID> ids) {
+        return staff.findAllById(ids).stream().map(StaffDirectory::person).collect(Collectors.toMap(Person::id, Function.identity()));
+    }
+
+    private static Person person(ug.ugainsurance.staff.domain.StaffUser s) {
+        String name = s.getMiddleName() == null ? s.getFirstName() + " " + s.getSurname()
+                : s.getFirstName() + " " + s.getMiddleName() + " " + s.getSurname();
+        return new Person(s.getId(), name, s.getRole());
+    }
+}

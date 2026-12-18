@@ -1,6 +1,11 @@
 package ug.ugainsurance.content.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.JdbcTypeCode;
+import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
 import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -59,6 +64,16 @@ public class Card {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    @Column(name = "eyebrow", length = Integer.MAX_VALUE)
+    private String eyebrow;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "points")
+    private List<Map<String, Object>> points = new ArrayList<>();
+
+    @Column(name = "example", length = Integer.MAX_VALUE)
+    private String example;
 
     public UUID getId() {
         return id;
@@ -154,5 +169,28 @@ public class Card {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+    public String getEyebrow() {
+        return eyebrow;
+    }
+
+    public void setEyebrow(String eyebrow) {
+        this.eyebrow = eyebrow;
+    }
+
+    public List<Map<String, Object>> getPoints() {
+        return points;
+    }
+
+    public void setPoints(List<Map<String, Object>> points) {
+        this.points = points;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
     }
 }

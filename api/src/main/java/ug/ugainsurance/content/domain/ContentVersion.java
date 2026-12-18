@@ -83,6 +83,18 @@ public class ContentVersion {
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
 
+    @Column(name = "review_note", length = Integer.MAX_VALUE)
+    private String reviewNote;
+
+    @Column(name = "sent_back_by")
+    private UUID sentBackById;
+
+    @Column(name = "sent_back_at")
+    private OffsetDateTime sentBackAt;
+
+    @Column(name = "publish_at")
+    private OffsetDateTime publishAt;
+
     public UUID getId() {
         return id;
     }
@@ -225,5 +237,36 @@ public class ContentVersion {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+    public String getReviewNote() {
+        return reviewNote;
+    }
+
+    public void setReviewNote(String reviewNote) {
+        this.reviewNote = reviewNote;
+    }
+
+    public UUID getSentBackById() {
+        return sentBackById;
+    }
+
+    public void setSentBackById(UUID sentBackById) {
+        this.sentBackById = sentBackById;
+    }
+
+    public OffsetDateTime getSentBackAt() {
+        return sentBackAt;
+    }
+
+    public void setSentBackAt(OffsetDateTime sentBackAt) {
+        this.sentBackAt = sentBackAt;
+    }
+
+    public OffsetDateTime getPublishAt() {
+        return publishAt;
+    }
+
+    public void setPublishAt(OffsetDateTime publishAt) {
+        this.publishAt = publishAt;
     }
 }
