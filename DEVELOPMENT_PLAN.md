@@ -91,7 +91,7 @@ Proposed dates skip Sun 20 Dec, 25–27 Dec and 1 Jan. Adjust as needed.
 | Day | Date | Build | Demo at end of day |
 |---|---|---|---|
 | 1 ✅ | Fri 18 Dec (done early) | Git repo, monorepo, docker-compose (postgis, keycloak; S3 store moved to Day 5), Spring Boot skeleton with all 16 module packages, **full Flyway schema from both ERDs**, insurer_id everywhere, error format (ProblemDetail with `code`/`field`), Idempotency-Key filter, hash-chained audit log, state-change recorder, OpenAPI, CI. Expo and dashboard shells calling `/v1/health`. | `docker compose up`; Swagger UI; both apps load |
-| 2 | Mon 21 Dec | **Accounts and security:** SMS code (6 digits, 5 min, 5 tries, 3 resends/h), 4-digit PIN (Argon2id + pepper), client JWT (15 min) + rotating refresh (30 days), new-device check, privacy summary + consents with notice version, re-consent. Staff via Keycloak: two issuers, 7 roles, approval limits; **sign-in check on the server (FR-S-19):** verified email in the insurer's domain, person found by `idp_subject` (never by email), otherwise *No access yet*. **Health-data permission check** (FR-S-18) as one shared rule used by later queues. Mobile: register, consent, PIN, login. Dashboard: *Sign in with your organisation account*, *No access yet*. | Register on the phone; staff sign in by role; wrong-domain account refused |
+| 2 | Mon 21 Dec | **Accounts and security:** SMS code (6 digits, 5 min, 5 tries, 3 resends/h), 4-digit PIN (Argon2id + pepper), client JWT (15 min) + rotating refresh (30 days), new-device check, **PIN reset** (SMS code to the registered number, then a new PIN; other devices signed out), **fingerprint unlock** (expo-local-authentication; the PIN still works), privacy summary + consents with notice version, re-consent. Staff via Keycloak: two issuers, 7 roles, approval limits; **sign-in check on the server (FR-S-19):** verified email in the insurer's domain, person found by `idp_subject` (never by email), otherwise *No access yet*. **Health-data permission check** (FR-S-18) as one shared rule used by later queues. Mobile (Figma 57, 07, 07b, 30, 08a/08, 38, 37, 37b, 37c): language, phone + code, name, privacy, consent, PIN, login, forgot PIN. Dashboard: *Sign in with your organisation account*, *No access yet*. | Register on the phone; staff sign in by role; wrong-domain account refused |
 | 3 | Tue 22 Dec | **Content:** products, content versions (Draft → In review → Approved → Published → Retired), cards (≤ 60 words, clause refs, critical flag), checks (≥ 3), covered/not-covered conflict flag, editor ≠ approver, published version frozen. **Approval service** (requester ≠ approver, limits). Dashboard: content editor and approval screens. Seed one real motor product. | Editor writes, compliance approves, version published |
 | 4 | Wed 23 Dec | **Learn:** catalogue by category, contents screen, card reader one at a time with resume, checks with explanation, Read % and Understood x/y, finish screen (scores, three points, Apply / Save / Ask), rights cards, full policy wording link, anonymous time-per-card, offline cache of opened cards. | UC-01 on the phone, offline too |
 | 5 | Thu 24 Dec | **Applications:** proposal form from insurer-defined fields (JSON schema), material-fact notices, draft save, uploads to MinIO with 15-min links, photo time + GPS, application state machine (12 states), underwriter queue, request info (clock pauses), quote (insured summary, terms, frequencies, validity), decline → *Decline awaiting approval* → second underwriter, application status screen, health answers encrypted + `staff_permission`; **beneficiaries step** (`PUT /applications/{id}/beneficiaries`, shares total 100, FR-P-14); applications with health content go only to permitted underwriters, hidden for others (FR-S-18). Seed product: the Funeral Cover demo, figures marked illustrative. | UC-02 and UC-06 |
@@ -185,7 +185,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 |---|---|---|---|
 | FR-A-01 | M | Register with phone + SMS code; split names | D2 (Mock SMS) |
 | FR-A-02 | M | Browse and read without an account | D4 |
-| FR-A-03 | M | Log in with phone + PIN; optional fingerprint | D2 (fingerprint Later) |
+| FR-A-03 | M | Log in with phone + PIN; optional fingerprint | D2 (fingerprint included) |
 | FR-A-04 | M | Privacy summary, consents with notice version | D2 |
 | FR-A-05 | M | Client requests copy / correction / deletion | D9 |
 | FR-A-06 | S | Choose language; English fallback | Later (language field D2) |
@@ -326,7 +326,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | NFR-AV-01 | M | 99.5% availability | Later |
 | NFR-AV-02 | M | Cards and drafts offline | D4, D8 |
 | NFR-AV-03 | M | Restore in 4 h | Later |
-| NFR-S-01 | M | PIN lock, keystore tokens, encrypted drafts | D2, D8 (fingerprint Later) |
+| NFR-S-01 | M | PIN lock, keystore tokens, encrypted drafts | D2 (incl. fingerprint), D8 |
 | NFR-S-02 | M | TLS, pinning, signed callbacks | D6 (callbacks); TLS + pinning Later |
 | NFR-S-03 | M | Role-limited records, attempt limits, validation | D2 onward |
 | NFR-S-04 | M | Encryption, health key, 15-min links, insurer separation | D5 (fields, links), D1 (insurer_id); disk encryption + RLS Later |
@@ -360,6 +360,8 @@ FR-N-01 (no push), FR-S-10, FR-S-16. Later: FR-M-07. FR-AI-03 counts only if the
 | Modules call each other only through service interfaces | 2.2 | D1 (Modulith test) |
 | SMS code: 6 digits, 5 min, 5 tries, 3 resends an hour | 5.2.1 | D2 |
 | New device needs SMS code and PIN | 5.2.1 | D2 |
+| Forgotten PIN: SMS code to the registered number, then a new PIN; refresh tokens on other devices revoked (not in SRS/SDD yet; proposed for 5.2.1) | — | D2 |
+| Name (first, middle, surname) asked after the SMS code, before the privacy summary (FR-A-01; Figma 07b) | — | D2 |
 | Access 15 min; refresh 30 days, rotated, revoked on logout | 5.2.1 | D2 |
 | One Published version per product and language; edits make a new Draft | 3.2.1 | D3 |
 | Client mid-read keeps their version; "This policy was updated" | 3.2.1 | D4 |
