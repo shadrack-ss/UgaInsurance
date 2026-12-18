@@ -41,12 +41,30 @@ cd mobile && npm install && npx expo start --web
 | <http://localhost:8080/swagger-ui.html> | API documentation |
 | <http://localhost:8080/actuator/health> | Health check |
 | `localhost:5434` | Database `ugainsurance`, user `ugainsurance`, password `ugainsurance_dev` (dev only) |
+| <http://localhost:8180/admin> | Keycloak (staff sign-in), admin `admin` / `admin_dev`; realm `ugainsurance` with the 7 roles and demo staff users (passwords in `infra/keycloak/ugainsurance-realm.json`) |
+| <http://localhost:8080/actuator/info> | Shows the SMS mode: `mock`, `demo-blocked`, `live` or `live (allow-list of N)` |
 
 ## Tests
 ```bash
 ./api/mvnw -f pom.xml verify
 ```
 Needs the database running. GitHub Actions runs the same on every push.
+
+## SMS (EgoSMS)
+SMS goes through EgoSMS (Pahappa Comms), the same gateway as Mama Care. Without credentials it stays
+in **mock** mode: messages are kept in memory and listed at `GET /dev/sms/outbox` (dev profile only).
+
+To send real SMS locally, copy `api/.env.example` to `api/.env` (git ignores it) and fill in
+`EGOSMS_USERNAME`, `EGOSMS_PASSWORD` and **your own number** in `SMS_ALLOWLIST`. Local data is made
+up, so real SMS reaches only allow-listed numbers; with no list, nothing real is sent. Then:
+
+```bash
+curl -X POST localhost:8080/dev/sms/test -H 'Content-Type: application/json' \
+  -d '{"to": "07XXXXXXXX", "message": "UgaInsurance test"}'
+```
+
+Production sets `SMS_DEMO_ENVIRONMENT=false`. An account made on EgoSMS's newer platform also needs
+`EGOSMS_API_URL=https://comms.egosms.co/api/v1/json/`.
 
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).

@@ -73,11 +73,12 @@ jobs, Argon2id (Spring Security) for PINs.
 ### What is mocked or deferred (and why it is safe)
 | Real thing in the SDD | For the two weeks | After the deadline |
 |---|---|---|
-| SMS gateway | `MockSmsGateway` stores messages; a dev screen shows codes and receipts | Real provider adapter (open decision 6.6-v) |
+| SMS gateway | **EgoSMS adapter built** (as in Mama Care). Mock outbox until credentials are set; real SMS only to allow-listed numbers outside production | Production credentials and the insurer's approved sender name |
 | MTN MoMo / Airtel Money | `MockMobileMoney` simulates the prompt: approve / reject / no answer, then sends a **signed** callback; status check endpoint | Sandbox, then live merchant accounts |
 | Firebase push | In-app notifications only | FCM adapter |
 | OIDC provider | Keycloak in docker-compose (one realm, 7 roles, 2FA optional in dev) | The insurer's provider (6.6-iii) |
 | Virus scan | Stub marks files clean | ClamAV or chosen scanner |
+| Object storage (S3) | **Decide on Day 5.** MinIO no longer publishes community images; options: SeaweedFS, Garage, or local disk behind the same interface for the demo | Insurer's S3-compatible storage |
 | Key management | AES-256-GCM keys from environment variables (separate health key) | KMS (6.6-vi) |
 | Row-level security | `insurer_id` on every table + filter in every repository query; one demo insurer | PostgreSQL RLS policies |
 | Redis | Not used: rate limits in the database, cards cached on the phone | Redis cache and limits |
@@ -89,7 +90,7 @@ Proposed dates skip Sun 20 Dec, 25–27 Dec and 1 Jan. Adjust as needed.
 
 | Day | Date | Build | Demo at end of day |
 |---|---|---|---|
-| 1 | Sat 19 Dec | Git repo, monorepo, docker-compose (postgis, minio, keycloak), Spring Boot skeleton with all 16 module packages, **full Flyway schema from both ERDs**, insurer_id everywhere, error format (ProblemDetail with `code`/`field`), Idempotency-Key filter, hash-chained audit log, state-change recorder, OpenAPI, CI. Expo and dashboard shells calling `/v1/health`. | `docker compose up`; Swagger UI; both apps load |
+| 1 ✅ | Fri 18 Dec (done early) | Git repo, monorepo, docker-compose (postgis, keycloak; S3 store moved to Day 5), Spring Boot skeleton with all 16 module packages, **full Flyway schema from both ERDs**, insurer_id everywhere, error format (ProblemDetail with `code`/`field`), Idempotency-Key filter, hash-chained audit log, state-change recorder, OpenAPI, CI. Expo and dashboard shells calling `/v1/health`. | `docker compose up`; Swagger UI; both apps load |
 | 2 | Mon 21 Dec | **Accounts and security:** SMS code (6 digits, 5 min, 5 tries, 3 resends/h), 4-digit PIN (Argon2id + pepper), client JWT (15 min) + rotating refresh (30 days), new-device check, privacy summary + consents with notice version, re-consent. Staff via Keycloak: two issuers, 7 roles, `staff_users.idp_subject`, approval limits. Mobile: register, consent, PIN, login. Dashboard: staff login. | Register on the phone; staff sign in by role |
 | 3 | Tue 22 Dec | **Content:** products, content versions (Draft → In review → Approved → Published → Retired), cards (≤ 60 words, clause refs, critical flag), checks (≥ 3), covered/not-covered conflict flag, editor ≠ approver, published version frozen. **Approval service** (requester ≠ approver, limits). Dashboard: content editor and approval screens. Seed one real motor product. | Editor writes, compliance approves, version published |
 | 4 | Wed 23 Dec | **Learn:** catalogue by category, contents screen, card reader one at a time with resume, checks with explanation, Read % and Understood x/y, finish screen (scores, three points, Apply / Save / Ask), rights cards, full policy wording link, anonymous time-per-card, offline cache of opened cards. | UC-01 on the phone, offline too |

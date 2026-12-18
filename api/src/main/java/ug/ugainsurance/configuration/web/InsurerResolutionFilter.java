@@ -16,7 +16,6 @@ import ug.ugainsurance.shared.tenant.InsurerContext;
 import ug.ugainsurance.shared.web.Problems;
 
 import java.io.IOException;
-import java.util.UUID;
 
 /**
  * Sets {@link InsurerContext} for every API request from the {@code X-Insurer} header (the
@@ -57,12 +56,18 @@ public class InsurerResolutionFilter extends OncePerRequestFilter {
             reject(response, "insurer_required", "Send the insurer's code in the X-Insurer header");
             return;
         }
-        UUID insurerId = directory.findIdByCode(code.trim()).orElse(null);
-        if (insurerId == null) {
+        InsurerDirectory.InsurerInfo insurer = directory.findByCode(code.trim()).orElse(null);
+        if (insurer == null) {
             reject(response, "unknown_insurer", "No insurer is registered with that code");
             return;
         }
-        InsurerContext.set(insurerId);
+        InsurerDirectory.Module module = moduleFor(request.getRequestURI());
+        if (module != null && !insurer.enabled(module)) {
+            writeProblem(response, HttpStatus.FORBIDDEN, "module_disabled",
+                    "This insurer has not switched on " + module.name().toLowerCase() + " yet", null);
+            return;
+        }
+        InsurerContext.set(insurer.id());
         try {
             chain.doFilter(request, response);
         } finally {
@@ -70,9 +75,32 @@ public class InsurerResolutionFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * Which module switch guards a path (SDD 6.3: "Claim can stay off while Learn and Apply are
+     * piloted"). Paths not listed here, such as sign-in, are always open.
+     */
+    static InsurerDirectory.Module moduleFor(String path) {
+        String p = path.startsWith("/v1/staff/") ? "/v1/" + path.substring("/v1/staff/".length()) : path;
+        if (p.startsWith("/v1/claims")) {
+            return InsurerDirectory.Module.CLAIM;
+        }
+        if (p.startsWith("/v1/applications") || p.startsWith("/v1/payments") || p.startsWith("/v1/policies")) {
+            return InsurerDirectory.Module.APPLY;
+        }
+        if (p.startsWith("/v1/products") || p.startsWith("/v1/reading") || p.startsWith("/v1/versions")) {
+            return InsurerDirectory.Module.LEARN;
+        }
+        return null;
+    }
+
     private void reject(HttpServletResponse response, String code, String message) throws IOException {
-        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        writeProblem(response, HttpStatus.BAD_REQUEST, code, message, HEADER);
+    }
+
+    private void writeProblem(HttpServletResponse response, HttpStatus status, String code, String message, String field)
+            throws IOException {
+        response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        json.writeValue(response.getOutputStream(), Problems.of(HttpStatus.BAD_REQUEST, code, message, HEADER));
+        json.writeValue(response.getOutputStream(), Problems.of(status, code, message, field));
     }
 }

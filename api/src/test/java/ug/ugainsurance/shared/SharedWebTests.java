@@ -109,6 +109,21 @@ class SharedWebTests {
                 .andExpect(jsonPath("$.insurerId").isNotEmpty());
     }
 
+    @Test
+    void aSwitchedOffModuleIsRefused() throws Exception {
+        jdbc.update("insert into insurers (code, name, enabled_modules) values ('no-claims', 'No Claims Ltd', "
+                + "'{\"learn\": true, \"apply\": true, \"claim\": false}') on conflict (code) do nothing");
+        try {
+            mvc.perform(post("/v1/claims/probe").header("X-Insurer", "no-claims"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("module_disabled"));
+            mvc.perform(post("/v1/claims/probe").header("X-Insurer", "demo"))
+                    .andExpect(status().isOk());
+        } finally {
+            jdbc.update("delete from insurers where code = 'no-claims'");
+        }
+    }
+
     // ---- idempotency ----
 
     @Test
@@ -170,6 +185,10 @@ class SharedWebTests {
         @PostMapping("/v1/test/fail")
         void fail() {
             throw ApiException.unprocessable("policy_inactive", "This policy is not active on the incident date", "incidentAt");
+        }
+
+        @PostMapping("/v1/claims/probe")
+        void claimsProbe() {
         }
 
         @PostMapping("/v1/test/boom")

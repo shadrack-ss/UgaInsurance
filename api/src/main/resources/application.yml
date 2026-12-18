@@ -4,6 +4,9 @@ spring:
   profiles:
     # Local runs use the dev profile; staging and production set SPRING_PROFILES_ACTIVE
     default: dev
+  config:
+    # Local secrets (EgoSMS credentials) in api/.env, which git ignores. See api/.env.example.
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:ugainsurance}
     username: ${DB_USERNAME:ugainsurance}
@@ -34,3 +37,16 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+ugainsurance:
+  sms:
+    egosms:
+      # Credentials only from the environment or api/.env, never committed
+      username: ${EGOSMS_USERNAME:}
+      password: ${EGOSMS_PASSWORD:}
+      sender-id: ${EGOSMS_SENDER_ID:UgaInsure}
+      # Empty: older platform (www.egosms.co). Newer accounts: https://comms.egosms.co/api/v1/json/
+      api-url: ${EGOSMS_API_URL:}
+    # Made-up data: real SMS only to allow-listed numbers. Production sets SMS_DEMO_ENVIRONMENT=false.
+    demo-environment: ${SMS_DEMO_ENVIRONMENT:true}
+    allowlist: ${SMS_ALLOWLIST:}

@@ -1,0 +1,280 @@
+{
+  "realm": "ugainsurance",
+  "displayName": "UgaInsurance staff",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 1800,
+  "maxFailureWaitSeconds": 1800,
+  "permanentLockout": false,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 43200,
+  "accessTokenLifespan": 300,
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "otpPolicyType": "totp",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "roles": {
+    "realm": [
+      {
+        "name": "underwriter",
+        "description": "UgaInsurance underwriter"
+      },
+      {
+        "name": "claims_officer",
+        "description": "UgaInsurance claims officer"
+      },
+      {
+        "name": "claims_manager",
+        "description": "UgaInsurance claims manager"
+      },
+      {
+        "name": "content_editor",
+        "description": "UgaInsurance content editor"
+      },
+      {
+        "name": "compliance_officer",
+        "description": "UgaInsurance compliance officer"
+      },
+      {
+        "name": "finance_officer",
+        "description": "UgaInsurance finance officer"
+      },
+      {
+        "name": "administrator",
+        "description": "UgaInsurance administrator"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ugainsurance-dashboard",
+      "name": "UgaInsurance staff dashboard",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ugainsurance-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "insurer",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "insurer",
+            "claim.value": "demo",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "underwriter",
+      "email": "underwriter@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Grace",
+      "lastName": "Namuli",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "underwriter"
+      ]
+    },
+    {
+      "username": "claims.officer",
+      "email": "claims.officer@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Peter",
+      "lastName": "Okello",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "claims_officer"
+      ]
+    },
+    {
+      "username": "claims.manager",
+      "email": "claims.manager@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sarah",
+      "lastName": "Atim",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "claims_manager"
+      ]
+    },
+    {
+      "username": "content.editor",
+      "email": "content.editor@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Brian",
+      "lastName": "Mugisha",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "content_editor"
+      ]
+    },
+    {
+      "username": "compliance.officer",
+      "email": "compliance.officer@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ruth",
+      "lastName": "Nakato",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "compliance_officer"
+      ]
+    },
+    {
+      "username": "finance.officer",
+      "email": "finance.officer@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Isaac",
+      "lastName": "Ssempala",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "finance_officer"
+      ]
+    },
+    {
+      "username": "administrator",
+      "email": "administrator@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Joan",
+      "lastName": "Akello",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrator"
+      ]
+    },
+    {
+      "username": "underwriter2",
+      "email": "underwriter2@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Moses",
+      "lastName": "Kato",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "underwriter"
+      ]
+    },
+    {
+      "username": "claims.officer2",
+      "email": "claims.officer2@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Esther",
+      "lastName": "Auma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "claims_officer"
+      ]
+    },
+    {
+      "username": "administrator2",
+      "email": "administrator2@demo.ugainsurance.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "David",
+      "lastName": "Opio",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Staff-2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrator"
+      ]
+    }
+  ]
+}
