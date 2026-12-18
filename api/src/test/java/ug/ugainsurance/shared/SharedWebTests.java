@@ -1,0 +1,195 @@
+package ug.ugainsurance.shared;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.ObjectMapper;
+import ug.ugainsurance.shared.security.Actor;
+import ug.ugainsurance.shared.security.CurrentActor;
+import ug.ugainsurance.shared.tenant.InsurerContext;
+import ug.ugainsurance.shared.web.ApiException;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The error format (SDD 3.4.3), the X-Insurer header and the Idempotency-Key filter, through
+ * real HTTP requests to a test-only controller. Uses the local database and the seeded "demo" insurer.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(SharedWebTests.TestSetup.class)
+class SharedWebTests {
+
+    static final UUID CLIENT_ID = UUID.randomUUID();
+    static final AtomicInteger created = new AtomicInteger();
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ObjectMapper json;
+
+    @BeforeEach
+    void reset() {
+        created.set(0);
+    }
+
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("delete from idempotency_keys where owner_id = ?", CLIENT_ID);
+    }
+
+    // ---- error format ----
+
+    @Test
+    void apiExceptionUsesTheSharedShape() throws Exception {
+        mvc.perform(post("/v1/test/fail"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("policy_inactive"))
+                .andExpect(jsonPath("$.message").value("This policy is not active on the incident date"))
+                .andExpect(jsonPath("$.field").value("incidentAt"));
+    }
+
+    @Test
+    void validationErrorsNameTheField() throws Exception {
+        mvc.perform(post("/v1/test/things").contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"))
+                .andExpect(jsonPath("$.field").value("name"));
+    }
+
+    @Test
+    void unknownPathsGetACode() throws Exception {
+        mvc.perform(post("/v1/test/no-such-thing"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("not_found"));
+    }
+
+    // ---- insurer ----
+
+    @Test
+    void unknownInsurerIsRefused() throws Exception {
+        mvc.perform(post("/v1/test/things").header("X-Insurer", "nobody")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"x\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("unknown_insurer"));
+    }
+
+    @Test
+    void defaultInsurerIsUsedWithoutTheHeader() throws Exception {
+        mvc.perform(post("/v1/test/things").contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"x\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.insurerId").isNotEmpty());
+    }
+
+    // ---- idempotency ----
+
+    @Test
+    void aRetryReturnsTheFirstResponseAndCreatesNothingNew() throws Exception {
+        String body = "{\"name\": \"claim\"}";
+        String first = mvc.perform(post("/v1/test/things").header("Idempotency-Key", "k-1")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(post("/v1/test/things").header("Idempotency-Key", "k-1")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Idempotency-Replayed", "true"))
+                .andExpect(result -> assertThat(json.readTree(result.getResponse().getContentAsString()))
+                        .isEqualTo(json.readTree(first))); // same values; jsonb does not keep key order
+
+        assertThat(created.get()).isEqualTo(1);
+    }
+
+    @Test
+    void theSameKeyWithADifferentBodyIsRefused() throws Exception {
+        mvc.perform(post("/v1/test/things").header("Idempotency-Key", "k-2")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"a\"}"));
+        mvc.perform(post("/v1/test/things").header("Idempotency-Key", "k-2")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"b\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("idempotency_key_reused"));
+        assertThat(created.get()).isEqualTo(1);
+    }
+
+    @Test
+    void aServerErrorFreesTheKeyForARetry() throws Exception {
+        mvc.perform(post("/v1/test/boom").header("Idempotency-Key", "k-3"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("internal_error"));
+        Integer rows = jdbc.queryForObject(
+                "select count(*) from idempotency_keys where owner_id = ? and key = 'k-3'", Integer.class, CLIENT_ID);
+        assertThat(rows).isZero();
+    }
+
+    // ---- test-only wiring ----
+
+    record ThingRequest(@NotBlank String name) {
+    }
+
+    @RestController
+    static class TestController {
+
+        @PostMapping("/v1/test/things")
+        org.springframework.http.ResponseEntity<Map<String, Object>> create(@Valid @RequestBody ThingRequest request) {
+            created.incrementAndGet();
+            return org.springframework.http.ResponseEntity.status(201).body(Map.of(
+                    "id", UUID.randomUUID().toString(),
+                    "name", request.name(),
+                    "insurerId", InsurerContext.require().toString()));
+        }
+
+        @PostMapping("/v1/test/fail")
+        void fail() {
+            throw ApiException.unprocessable("policy_inactive", "This policy is not active on the incident date", "incidentAt");
+        }
+
+        @PostMapping("/v1/test/boom")
+        void boom() {
+            throw new IllegalStateException("database exploded");
+        }
+    }
+
+    @TestConfiguration
+    static class TestSetup {
+
+        @Bean
+        TestController testController() {
+            return new TestController();
+        }
+
+        @Bean
+        @Primary
+        CurrentActor signedInClient() {
+            return () -> Optional.of(Actor.client(CLIENT_ID));
+        }
+    }
+}

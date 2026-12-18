@@ -1,6 +1,9 @@
 spring:
   application:
     name: ugainsurance-api
+  profiles:
+    # Local runs use the dev profile; staging and production set SPRING_PROFILES_ACTIVE
+    default: dev
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:ugainsurance}
     username: ${DB_USERNAME:ugainsurance}
@@ -25,3 +28,9 @@ management:
     web:
       exposure:
         include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

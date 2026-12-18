@@ -1,0 +1,24 @@
+.shell {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  font-family: system-ui, sans-serif;
+  color: #1a1a1a;
+}
+
+.subtitle {
+  margin-top: -0.5rem;
+  color: #555;
+}
+
+.api {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  font-weight: 600;
+}
+
+/* Colours pass WCAG 2.1 AA contrast on their backgrounds (NFR-U-03) */
+.api-checking { background: #eef1f5; color: #333; }
+.api-up { background: #e3f4e8; color: #11632d; }
+.api-down { background: #fde8e8; color: #9b1c1c; }

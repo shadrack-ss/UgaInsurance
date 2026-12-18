@@ -1,0 +1,123 @@
+package ug.ugainsurance.audit;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+import ug.ugainsurance.audit.domain.AuditEvent;
+import ug.ugainsurance.audit.infrastructure.AuditEventRepository;
+import ug.ugainsurance.shared.security.Actor;
+import ug.ugainsurance.shared.tenant.InsurerContext;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * The append-only audit log (SDD 5.2.4, FR-S-06, NFR-S-05). Every staff and system action on
+ * client data writes one row: who, role, action, record, insurer, device and time.
+ *
+ * Each row stores the hash of the previous row of the same insurer, so changing or removing any
+ * row later breaks the chain, and {@link #verify(UUID)} finds where. The database also refuses
+ * UPDATE and DELETE on the table (V7 trigger).
+ *
+ * <pre>auditLog.record(actor, "claim.declined", "claims", claim.getId(), Map.of("clause", "4.2"));</pre>
+ */
+@Service
+public class AuditLog {
+
+    private final AuditEventRepository events;
+    private final JdbcTemplate jdbc;
+    private final JsonMapper canonicalJson = JsonMapper.builder()
+            .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .build();
+
+    public AuditLog(AuditEventRepository events, JdbcTemplate jdbc) {
+        this.events = events;
+        this.jdbc = jdbc;
+    }
+
+    /** Writes in the caller's transaction, so the audit row commits or rolls back with the change. */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public AuditEvent record(Actor actor, String action, String entity, UUID entityId, Map<String, Object> details) {
+        return record(actor, action, entity, entityId, details, null);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public AuditEvent record(Actor actor, String action, String entity, UUID entityId,
+            Map<String, Object> details, String device) {
+        UUID insurerId = InsurerContext.require();
+
+        // One writer per insurer at a time, so two rows never claim the same previous hash
+        jdbc.queryForObject("select pg_advisory_xact_lock(hashtextextended(?, 0))", Object.class,
+                "audit:" + insurerId);
+        String prevHash = jdbc.query(
+                "select hash from audit_events where insurer_id = ? order by seq desc limit 1",
+                rs -> rs.next() ? rs.getString(1) : null, insurerId);
+
+        AuditEvent event = new AuditEvent();
+        event.setInsurerId(insurerId);
+        event.setActorType(actor.type());
+        event.setActorId(actor.id());
+        event.setRole(actor.role());
+        event.setAction(action);
+        event.setEntity(entity);
+        event.setEntityId(entityId);
+        event.setDevice(device);
+        event.setDetails(details);
+        // PostgreSQL keeps microseconds; hash the same value the database will return
+        event.setAt(OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
+        event.setPrevHash(prevHash);
+        event.setHash(hashOf(event));
+        // Flush now so the next record() in this transaction sees this row as the previous one
+        return events.saveAndFlush(event);
+    }
+
+    /**
+     * Recomputes the chain for one insurer. Returns the id of the first row that does not match,
+     * or null when the whole chain is intact.
+     */
+    @Transactional(readOnly = true)
+    public UUID verify(UUID insurerId) {
+        String expectedPrev = null;
+        List<AuditEvent> chain = events.findByInsurerIdOrderBySeqAsc(insurerId);
+        for (AuditEvent event : chain) {
+            if (!Objects.equals(event.getPrevHash(), expectedPrev) || !event.getHash().equals(hashOf(event))) {
+                return event.getId();
+            }
+            expectedPrev = event.getHash();
+        }
+        return null;
+    }
+
+    private String hashOf(AuditEvent e) {
+        String content = String.join("|",
+                String.valueOf(e.getPrevHash()),
+                String.valueOf(e.getInsurerId()),
+                e.getActorType(),
+                String.valueOf(e.getActorId()),
+                String.valueOf(e.getRole()),
+                e.getAction(),
+                e.getEntity(),
+                String.valueOf(e.getEntityId()),
+                String.valueOf(e.getDevice()),
+                e.getDetails() == null ? "null" : canonicalJson.writeValueAsString(e.getDetails()),
+                e.getAt().toInstant().truncatedTo(ChronoUnit.MICROS).toString());
+        try {
+            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(sha256.digest(content.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+}

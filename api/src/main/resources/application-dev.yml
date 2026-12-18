@@ -1,0 +1,20 @@
+# Local development. Active by default (spring.profiles.default in application.yml).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+
+ugainsurance:
+  insurer:
+    # Requests without an X-Insurer header use the seeded demo insurer
+    default-code: demo
+  cors:
+    # Expo web (npx expo start --web) and the Vite dashboard
+    allowed-origins: http://localhost:8081,http://localhost:5173
+
+management:
+  endpoints:
+    web:
+      cors:
+        # The app shells check /actuator/health from the browser
+        allowed-origins: http://localhost:8081,http://localhost:5173
+        allowed-methods: GET
