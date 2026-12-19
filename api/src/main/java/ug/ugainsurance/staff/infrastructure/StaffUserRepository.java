@@ -10,4 +10,6 @@ public interface StaffUserRepository extends JpaRepository<StaffUser, UUID> {
 
     /** Staff are found by the provider's user ID, never by email (SDD 5.2.1 iv). */
     Optional<StaffUser> findByInsurerIdAndIdpSubject(UUID insurerId, String idpSubject);
+
+    java.util.List<StaffUser> findByInsurerIdAndRoleAndRemovedAtIsNull(UUID insurerId, String role);
 }

@@ -83,6 +83,9 @@ After changing the realm file, re-import it: `docker compose -f infra/docker-com
 
 **Secrets.** Outside the dev profile the API refuses to start without `CLIENT_TOKEN_SECRET` (signs
 client tokens, 32+ bytes) and `PIN_PEPPER` (mixed into PIN and code hashes, kept outside the database).
+From Day 5 it also needs `FIELD_KEY` and `HEALTH_KEY` (32 random bytes each in Base64, `openssl rand -base64 32`;
+National ID numbers and health answers are encrypted with them, health with its own key), `FILE_LINK_SECRET`
+(signs the 15-minute file links) and `FILES_DIR` (where uploads are kept until object storage is chosen).
 
 ## Content (Day 3)
 
@@ -100,6 +103,20 @@ one card at a time, answer the quick checks and finish to see Read % and Underst
 is kept on the phone; after you sign up or log in it moves to your account. Opened cards stay
 readable with no network. The seed publishes Motor Third Party and Personal Accident (demo text).
 See [the Day 4 check](docs/AUDIT_DAY_4.md).
+
+## Apply (Day 5)
+
+On the phone, finish reading a product and tap **Apply for this cover** (log in first). The form
+comes from the product's insurer-defined fields, with *Why we ask* under each material question;
+then who receives the payout (Funeral Cover requires it, shares total 100%), photos taken in the
+app with time and place, and the declaration. **Save draft** keeps it for later.
+
+On the dashboard, sign in as `underwriter` → **Applications** → *Review*: issue a quote, ask for
+information (the waiting clock pauses), or propose a decline, which `underwriter2` must agree to
+in **Approvals** before the client is told. `underwriter` holds the health-data permission;
+`underwriter2` does not, so health answers stay hidden from them. The seed adds Funeral Cover
+(illustrative figures) and proposal forms for all three products. Uploaded files are kept in
+`~/.ugainsurance/files` in development. See [the Day 5 check](docs/AUDIT_DAY_5.md).
 
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).

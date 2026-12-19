@@ -117,4 +117,16 @@ public class ApplicationDocument {
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    
+    @Column(name = "is_health")
+    private Boolean isHealth = false;
+
+    public Boolean getIsHealth() {
+        return isHealth;
+    }
+
+    public void setIsHealth(Boolean isHealth) {
+        this.isHealth = isHealth;
+    }
 }

@@ -65,6 +65,12 @@ public class PublishedContent {
     public record Wording(UUID versionId, String title, int versionNo, String text) {
     }
 
+    /** What applying needs to know about a product (FR-P-04, FR-P-14, FR-M-05). */
+    public record ProductTerms(UUID id, String code, String name, String title, String category, String businessClass,
+                               String beneficiaries, List<Map<String, Object>> paymentFrequencies,
+                               boolean requiresNationalId, boolean active, UUID publishedVersionId) {
+    }
+
     private final ProductRepository products;
     private final ContentVersionRepository versions;
     private final CardRepository cards;
@@ -121,6 +127,18 @@ public class PublishedContent {
             throw ApiException.notFound("no_wording", "The full policy wording is not available for this version");
         }
         return new Wording(v.getId(), v.getTitle(), v.getVersionNo(), v.getPolicyWording());
+    }
+
+    /** A product of this insurer, live or not, with the English or only published version's title. */
+    public Optional<ProductTerms> terms(UUID productId) {
+        return products.findByIdAndInsurerId(productId, InsurerContext.require()).map(p -> {
+            Optional<ContentVersion> v = published(p.getId(), FALLBACK_LANGUAGE);
+            return new ProductTerms(p.getId(), p.getCode(), p.getName(), v.map(ContentVersion::getTitle).orElse(p.getName()),
+                    p.getCategory(), p.getBusinessClass(), p.getBeneficiaries(),
+                    p.getPaymentFrequencies() == null ? List.of() : p.getPaymentFrequencies(),
+                    Boolean.TRUE.equals(p.getRequiresNationalId()), Boolean.TRUE.equals(p.getActive()),
+                    v.map(ContentVersion::getId).orElse(null));
+        });
     }
 
     /** Whether a card belongs to a readable version; used when recording what a client read. */

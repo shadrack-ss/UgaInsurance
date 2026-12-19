@@ -246,4 +246,100 @@ public class Application {
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    @org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
+    @Column(name = "number", insertable = false, updatable = false)
+    private String number;
+
+    
+    @Column(name = "has_health")
+    private Boolean hasHealth = false;
+
+    
+    @Column(name = "decline_proposed_by")
+    private UUID declineProposedById;
+
+    
+    @Column(name = "decline_approval_id")
+    private UUID declineApprovalId;
+
+    
+    @Column(name = "info_reply_note")
+    private String infoReplyNote;
+
+    
+    @Column(name = "info_replied_at")
+    private OffsetDateTime infoRepliedAt;
+
+    
+    @Column(name = "declared_at")
+    private OffsetDateTime declaredAt;
+
+    
+    @Column(name = "decided_at")
+    private OffsetDateTime decidedAt;
+
+    public String getNumber() {
+        return number;
+    }
+
+    public void setNumber(String number) {
+        this.number = number;
+    }
+
+    public Boolean getHasHealth() {
+        return hasHealth;
+    }
+
+    public void setHasHealth(Boolean hasHealth) {
+        this.hasHealth = hasHealth;
+    }
+
+    public UUID getDeclineProposedById() {
+        return declineProposedById;
+    }
+
+    public void setDeclineProposedById(UUID declineProposedById) {
+        this.declineProposedById = declineProposedById;
+    }
+
+    public UUID getDeclineApprovalId() {
+        return declineApprovalId;
+    }
+
+    public void setDeclineApprovalId(UUID declineApprovalId) {
+        this.declineApprovalId = declineApprovalId;
+    }
+
+    public String getInfoReplyNote() {
+        return infoReplyNote;
+    }
+
+    public void setInfoReplyNote(String infoReplyNote) {
+        this.infoReplyNote = infoReplyNote;
+    }
+
+    public OffsetDateTime getInfoRepliedAt() {
+        return infoRepliedAt;
+    }
+
+    public void setInfoRepliedAt(OffsetDateTime infoRepliedAt) {
+        this.infoRepliedAt = infoRepliedAt;
+    }
+
+    public OffsetDateTime getDeclaredAt() {
+        return declaredAt;
+    }
+
+    public void setDeclaredAt(OffsetDateTime declaredAt) {
+        this.declaredAt = declaredAt;
+    }
+
+    public OffsetDateTime getDecidedAt() {
+        return decidedAt;
+    }
+
+    public void setDecidedAt(OffsetDateTime decidedAt) {
+        this.decidedAt = decidedAt;
+    }
 }

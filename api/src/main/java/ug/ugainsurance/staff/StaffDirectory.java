@@ -34,6 +34,12 @@ public class StaffDirectory {
         return staff.findAllById(ids).stream().map(StaffDirectory::person).collect(Collectors.toMap(Person::id, Function.identity()));
     }
 
+    /** People in a role who still have access, for assigning work. */
+    @Transactional(readOnly = true)
+    public java.util.List<Person> active(UUID insurerId, String role) {
+        return staff.findByInsurerIdAndRoleAndRemovedAtIsNull(insurerId, role).stream().map(StaffDirectory::person).toList();
+    }
+
     private static Person person(ug.ugainsurance.staff.domain.StaffUser s) {
         String name = s.getMiddleName() == null ? s.getFirstName() + " " + s.getSurname()
                 : s.getFirstName() + " " + s.getMiddleName() + " " + s.getSurname();

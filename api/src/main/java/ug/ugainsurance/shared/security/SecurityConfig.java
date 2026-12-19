@@ -68,6 +68,8 @@ class SecurityConfig {
                         // Anyone can browse products and read cards without an account (FR-A-02)
                         .requestMatchers(HttpMethod.GET, "/v1/products", "/v1/products/**", "/v1/versions/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/reading/events", "/v1/reading/*/checks/*").permitAll()
+                        // Signed, 15-minute file links; the signature is the permission (SDD 5.2.3 iv)
+                        .requestMatchers(HttpMethod.GET, "/v1/files/*/content").permitAll()
                         .requestMatchers("/v1/staff/me").authenticated()
                         .requestMatchers("/v1/staff/**").hasAuthority(ActorAuthentication.STAFF)
                         .requestMatchers("/v1/**").hasAuthority(ActorAuthentication.CLIENT)

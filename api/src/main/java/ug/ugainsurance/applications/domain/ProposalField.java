@@ -193,4 +193,16 @@ public class ProposalField {
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    
+    @Column(name = "help")
+    private String help;
+
+    public String getHelp() {
+        return help;
+    }
+
+    public void setHelp(String help) {
+        this.help = help;
+    }
 }

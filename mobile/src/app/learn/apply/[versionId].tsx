@@ -1,18 +1,39 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { ApiError } from '../../../api';
+import { apply } from '../../../apply';
 import { Body, Button, Note, Screen, Title } from '../../../components/ui';
+import { version } from '../../../learn';
 import { token } from '../../../session';
+import { colors } from '../../../theme';
 
 /**
- * Where Apply and Ask a question lead from the finish screen. Someone without an account signs
- * up first (FR-A-01). The proposal form arrives on Day 5 and questions to staff later (FR-L-14),
- * so a signed-in client is told so plainly instead of seeing a dead button.
+ * Apply, Ask a question and Review and sign lead here. Someone without an account signs up first
+ * (FR-A-01); a signed-in client goes straight into the application for the version they read.
+ * Questions to staff (FR-L-14) and signing (Day 6) are not built yet, and say so plainly.
  */
 export default function ApplyNext() {
-  const { ask } = useLocalSearchParams<{ versionId: string; ask?: string }>();
+  const { versionId, ask, sign } = useLocalSearchParams<{ versionId: string; ask?: string; sign?: string }>();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  useEffect(() => { token().then((t) => setSignedIn(!!t)); }, []);
+  const [error, setError] = useState<string | null>(null);
   const asking = ask === '1';
+  const signing = sign === '1';
+
+  useEffect(() => {
+    (async () => {
+      const t = await token();
+      setSignedIn(!!t);
+      if (!t || asking || signing) return;
+      try {
+        const v = (await version(versionId)).data;
+        const a = await apply.start(v.productId, v.versionId);
+        router.replace(a.status === 'draft' ? `/apply/${a.id}` : `/apply/status/${a.id}`);
+      } catch (e) {
+        setError((e as ApiError).message);
+      }
+    })();
+  }, [versionId, asking, signing]);
 
   if (signedIn === false) {
     return (
@@ -28,14 +49,20 @@ export default function ApplyNext() {
       </Screen>
     );
   }
+  if (asking || signing) {
+    return (
+      <Screen title={asking ? 'Ask a question' : 'Review and sign'} actions={<Button label="Back" onPress={() => router.back()} />}>
+        <Title>{asking ? 'Questions are coming soon' : 'Signing opens soon'}</Title>
+        <Note icon="info">
+          {asking ? 'Sending questions to the insurer from the app is not ready yet. Your reading is saved.'
+            : 'Reviewing the summary and signing with an SMS code is not ready yet. Your quote is saved until its validity date.'}
+        </Note>
+      </Screen>
+    );
+  }
   return (
-    <Screen title={asking ? 'Ask a question' : 'Apply'} actions={<Button label="Back to products" onPress={() => router.replace('/learn')} />}>
-      <Title>{asking ? 'Questions are coming soon' : 'Applications open soon'}</Title>
-      <Note icon="info">
-        {asking
-          ? 'Sending questions to the insurer from the app is not ready yet. Your reading is saved.'
-          : 'Applying from the app is not ready yet. Your reading is saved, so you can apply from here once it opens.'}
-      </Note>
+    <Screen title="Apply">
+      {error ? <Note tone="error" icon="info">{error}</Note> : <ActivityIndicator color={colors.primary} accessibilityLabel="Opening your application" />}
     </Screen>
   );
 }

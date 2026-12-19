@@ -5,6 +5,8 @@ import { fetchStaffMe, oidc } from './auth'
 import { takeIdleSignOut, watchIdle } from './idle'
 import { Layout } from './components/Layout'
 import { Approvals } from './pages/Approvals'
+import { ApplicationPage } from './pages/ApplicationPage'
+import { Applications } from './pages/Applications'
 import { Home } from './pages/Home'
 import { Products } from './pages/Products'
 import { VersionPage } from './pages/VersionPage'
@@ -137,6 +139,8 @@ function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
           <Route path="content/versions/:id" element={<VersionPage me={me} />} />
           <Route path="setup/products" element={<Products me={me} mode="setup" />} />
           <Route path="approvals" element={<Approvals me={me} />} />
+          <Route path="applications" element={<Applications me={me} />} />
+          <Route path="applications/:id" element={<ApplicationPage me={me} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

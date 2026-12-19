@@ -50,7 +50,7 @@ class ApprovalsTests {
 
     @Test
     void aSecondUnderwriterAgrees() {
-        ApprovalRequest r = approvals.request(underwriter, "application_decline", "applications", UUID.randomUUID(), null, "Risk too high");
+        ApprovalRequest r = approvals.request(underwriter, "policy_cancel", "applications", UUID.randomUUID(), null, "Risk too high");
         assertThat(approvals.waitingFor(underwriter)).extracting(ApprovalRequest::id).doesNotContain(r.id());
         assertThat(approvals.waitingFor(underwriter2)).extracting(ApprovalRequest::id).contains(r.id());
         ApprovalRequest done = approvals.approve(r.id(), underwriter2, null);
@@ -61,14 +61,14 @@ class ApprovalsTests {
 
     @Test
     void nobodyApprovesTheirOwnRequest() {
-        ApprovalRequest r = approvals.request(underwriter, "application_decline", "applications", UUID.randomUUID(), null, "Risk too high");
+        ApprovalRequest r = approvals.request(underwriter, "policy_cancel", "applications", UUID.randomUUID(), null, "Risk too high");
         assertThatThrownBy(() -> approvals.approve(r.id(), underwriter, null))
                 .isInstanceOf(ApiException.class).extracting("code").isEqualTo("own_request");
     }
 
     @Test
     void theWrongRoleCannotDecide() {
-        ApprovalRequest r = approvals.request(underwriter, "application_decline", "applications", UUID.randomUUID(), null, "Risk too high");
+        ApprovalRequest r = approvals.request(underwriter, "policy_cancel", "applications", UUID.randomUUID(), null, "Risk too high");
         assertThatThrownBy(() -> approvals.approve(r.id(), administrator, null))
                 .isInstanceOf(ApiException.class).extracting("code").isEqualTo("not_your_approval");
     }
@@ -76,7 +76,7 @@ class ApprovalsTests {
     @Test
     void anAmountAboveTheApproversLimitIsRefused() {
         // underwriter2's limit is UGX 5,000,000 in the dev seed
-        ApprovalRequest r = approvals.request(underwriter, "application_decline", "applications", UUID.randomUUID(), 9_000_000L, "Big one");
+        ApprovalRequest r = approvals.request(underwriter, "policy_cancel", "applications", UUID.randomUUID(), 9_000_000L, "Big one");
         assertThat(approvals.waitingFor(underwriter2)).extracting(ApprovalRequest::id).doesNotContain(r.id());
         assertThatThrownBy(() -> approvals.approve(r.id(), underwriter2, null))
                 .isInstanceOf(ApiException.class).extracting("code").isEqualTo("above_your_limit");
@@ -84,7 +84,7 @@ class ApprovalsTests {
 
     @Test
     void aRefusalNeedsAReasonAndIsFinal() {
-        ApprovalRequest r = approvals.request(underwriter, "application_decline", "applications", UUID.randomUUID(), null, "Risk too high");
+        ApprovalRequest r = approvals.request(underwriter, "policy_cancel", "applications", UUID.randomUUID(), null, "Risk too high");
         assertThatThrownBy(() -> approvals.reject(r.id(), underwriter2, " "))
                 .isInstanceOf(ApiException.class).extracting("code").isEqualTo("reason_required");
         approvals.reject(r.id(), underwriter2, "Ask for the medical report first");
@@ -96,8 +96,8 @@ class ApprovalsTests {
     @Test
     void oneOpenRequestPerRecordAndAction() {
         UUID id = UUID.randomUUID();
-        approvals.request(underwriter, "application_decline", "applications", id, null, "Risk too high");
-        assertThatThrownBy(() -> approvals.request(underwriter2, "application_decline", "applications", id, null, "Again"))
+        approvals.request(underwriter, "policy_cancel", "applications", id, null, "Risk too high");
+        assertThatThrownBy(() -> approvals.request(underwriter2, "policy_cancel", "applications", id, null, "Again"))
                 .isInstanceOf(ApiException.class).extracting("code").isEqualTo("approval_pending");
     }
 
@@ -109,11 +109,11 @@ class ApprovalsTests {
     @TestConfiguration
     static class Setup {
 
-        /** Stands in for the applications module's decline handler (Day 5). */
+        /** A stand-in on an action no module handles yet (policy cancelling comes later), so these tests stay independent. */
         @Bean
         ApprovalHandler testDecline() {
             return new ApprovalHandler() {
-                public String action() { return "application_decline"; }
+                public String action() { return "policy_cancel"; }
                 public Set<String> approverRoles() { return Set.of("underwriter"); }
                 public String whyItNeedsASecondPerson() { return "A decline needs a second underwriter"; }
                 public void approved(ApprovalRequest r, Actor a) { decided.add("approved " + r.entityId()); }

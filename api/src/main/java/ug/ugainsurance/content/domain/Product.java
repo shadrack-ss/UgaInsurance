@@ -233,4 +233,16 @@ public class Product {
     public void setSummary(String summary) {
         this.summary = summary;
     }
+
+    
+    @Column(name = "beneficiaries")
+    private String beneficiaries = "none";
+
+    public String getBeneficiaries() {
+        return beneficiaries;
+    }
+
+    public void setBeneficiaries(String beneficiaries) {
+        this.beneficiaries = beneficiaries;
+    }
 }

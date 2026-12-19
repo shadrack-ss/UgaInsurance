@@ -1,4 +1,9 @@
 spring:
+  servlet:
+    multipart:
+      # One photo or document at a time (FR-P-02); phones send compressed photos
+      max-file-size: 10MB
+      max-request-size: 11MB
   application:
     name: ugainsurance-api
   profiles:
@@ -55,3 +60,10 @@ ugainsurance:
     client-token-secret: ${CLIENT_TOKEN_SECRET:}
     # Secret mixed into PIN and SMS-code hashes, kept outside the database (SDD 5.2.1). Required outside dev.
     pepper: ${PIN_PEPPER:}
+    # AES-256-GCM keys for National ID numbers and, separately, health answers (SDD 5.2.3). Required.
+    field-key: ${FIELD_KEY:}
+    health-key: ${HEALTH_KEY:}
+    # Signs the 15-minute file download links (SDD 5.2.3 iv). Required outside dev.
+    file-link-secret: ${FILE_LINK_SECRET:}
+  files:
+    dir: ${FILES_DIR:}

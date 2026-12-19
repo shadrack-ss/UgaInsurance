@@ -31,6 +31,12 @@ public class HealthDataAccess {
                 && permissions.existsByStaffIdAndPermissionAndWithdrawnAtIsNull(actor.id(), PERMISSION);
     }
 
+    /** Whether this person holds the permission, by id (for assigning health applications, FR-S-18). */
+    @Transactional(readOnly = true)
+    public boolean holds(java.util.UUID staffId, String role) {
+        return ELIGIBLE_ROLES.contains(role) && permissions.existsByStaffIdAndPermissionAndWithdrawnAtIsNull(staffId, PERMISSION);
+    }
+
     /** Whether the role can hold the permission at all (the grant screen offers it only then). */
     public static boolean eligible(String role) {
         return ELIGIBLE_ROLES.contains(role);

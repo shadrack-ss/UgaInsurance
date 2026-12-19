@@ -253,3 +253,156 @@ begin
     where id = v;
 end;
 $$;
+
+-- Funeral Cover: the made-up product of the Figma beneficiary screens (SRS 1.6). Its cover amount,
+-- premium, payout time, exclusion and questions are placeholders, marked illustrative.
+insert into products (insurer_id, code, name, summary, category, business_class, claim_notice_days, payment_frequencies,
+                      beneficiaries)
+select i.id, 'funeral', 'Funeral Cover (illustrative)', 'A lump sum for a funeral. Figures are illustrative.', 'funeral', 'life', 90,
+       '[{"frequency": "monthly", "enabled": true, "loading_pct": 5}, {"frequency": "yearly", "enabled": true}]'::jsonb, 'required'
+from insurers i where i.code = 'demo'
+on conflict (insurer_id, code) do nothing;
+
+-- Who receives the payout: offered on Personal Accident (FR-P-14)
+update products set beneficiaries = 'offered'
+where code = 'personal-accident' and beneficiaries = 'none' and insurer_id = (select id from insurers where code = 'demo');
+
+do $$
+declare
+    ins uuid;
+    prod uuid;
+    editor uuid;
+    approver uuid;
+    v uuid;
+    c uuid;
+begin
+    select id into ins from insurers where code = 'demo';
+    select id into prod from products where insurer_id = ins and code = 'funeral';
+    if exists (select 1 from content_versions where product_id = prod) then
+        return;
+    end if;
+    select id into editor from staff_users where email = 'content.editor@demo.ugainsurance.test';
+    select id into approver from staff_users where email = 'compliance.officer@demo.ugainsurance.test';
+
+    insert into content_versions (insurer_id, product_id, language, version_no, title, policy_wording, three_points,
+                                  status, created_by)
+    values (ins, prod, 'en', 1, 'Funeral Cover (illustrative)',
+            'Demo wording for development only. All figures are illustrative and are not an offer.',
+            '["Illness is covered after 6 months; accidents from day one", "The people you name share the payout", "Claim within 90 days with the death certificate"]',
+            'draft', editor)
+    returning id into v;
+
+    insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 1, 'general', 'FUNERAL COVER · ILLUSTRATIVE', 'What this cover is',
+            'A lump sum paid to the people you name, to pay for a funeral. The figures here are illustrative.',
+            '[]', null, true, false);
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 2, 'covered', 'What is covered', '',
+            '[{"tone": "covered", "label": "Your death", "text": "UGX 3,000,000 to the people you name (illustrative)"},
+              {"tone": "covered", "label": "Any cause", "text": "Illness after the waiting period, accidents from day one"}]',
+            'Section 1', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'Who receives the payout?', '["The people you name", "The hospital", "The insurer keeps it"]', 0,
+            'The payout goes to the beneficiaries you name, in the shares you choose.');
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 3, 'not_covered', 'What is not covered', '',
+            '[{"tone": "not_covered", "label": "Early illness", "text": "Death from illness in the first 6 months"},
+              {"tone": "not_covered", "label": "False answers", "text": "Cover can be cancelled if answers were not true"}]',
+            'Section 2', true, false);
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 4, 'limit', 'The most it pays', 'One payout of UGX 3,000,000 (illustrative), shared between the people you name.',
+            '[]', 'Section 3', true, false);
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 5, 'waiting_period', 'When cover starts',
+            'Accidents are covered from the day cover starts. Death from illness is covered after 6 months.',
+            '[]', 'Section 4', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'Cover started 2 months ago. Is death from illness covered yet?', '["Yes", "No, only after 6 months"]', 1,
+            'Illness is covered after a 6-month waiting period; accidents are covered from day one.');
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 6, 'excess', 'Excess', 'There is no excess: the full amount is paid.', '[]', 'Section 5', true, false);
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 7, 'how_to_claim', 'How and when to claim',
+            'A person you named claims within 90 days, from the app or a branch, with the death certificate.',
+            '[]', 'Section 6', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'How long do the people you name have to claim?', '["7 days", "90 days", "1 year"]', 1,
+            'A claim must reach the insurer within 90 days of the death.');
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 8, 'rights', 'If you disagree',
+            'Ask the insurer to review the decision first. You can then complain to the Insurance Regulatory Authority (IRA) and appeal to the Insurance Appeals Tribunal.',
+            '[]', null, true, false);
+
+    update content_versions set status = 'in_review', submitted_by = editor, submitted_at = now() - interval '2 days' where id = v;
+    update content_versions set status = 'published', approved_by = approver, approved_at = now() - interval '1 day',
+                                published_at = now() - interval '1 day' where id = v;
+end;
+$$;
+
+-- Proposal forms (FR-P-01). Material-fact questions say why they are asked (FR-P-03); answers
+-- to health questions are stored encrypted (SDD 5.2.3).
+do $$
+declare
+    ins uuid;
+    motor uuid;
+    pa uuid;
+    fun uuid;
+begin
+    select id into ins from insurers where code = 'demo';
+    select id into motor from products where insurer_id = ins and code = 'motor-tp';
+    select id into pa from products where insurer_id = ins and code = 'personal-accident';
+    select id into fun from products where insurer_id = ins and code = 'funeral';
+
+    if not exists (select 1 from proposal_fields where product_id = motor) then
+        insert into proposal_fields (insurer_id, product_id, position, field_key, label, field_type, required, options,
+                                     is_material_fact, why_asked, is_health, help)
+        values
+            (ins, motor, 1, 'date_of_birth', 'Date of birth', 'date', true, null, false, null, false, null),
+            (ins, motor, 2, 'district', 'District', 'select', true,
+             '["Kampala", "Wakiso", "Mukono", "Mbarara", "Gulu", "Jinja", "Mbale", "Other"]', false, null, false, null),
+            (ins, motor, 3, 'national_id', 'National ID number', 'national_id', true, null, false, null, false,
+             'Kept encrypted and shown to staff only in part'),
+            (ins, motor, 4, 'registration', 'Number plate', 'text', true, null, false, null, false, 'For example UBA 123X'),
+            (ins, motor, 5, 'make_model', 'Make and model', 'text', true, null, false, null, false, 'For example Toyota Premio'),
+            (ins, motor, 6, 'vehicle_use', 'What is the vehicle used for?', 'select', true,
+             '["Private", "Taxi or hire", "Boda boda", "Goods"]', true,
+             'Why we ask: vehicles used for hire are on the road more, so the risk and price differ.', false, null),
+            (ins, motor, 7, 'accidents_3_years', 'Has the driver had an accident in the last 3 years?', 'boolean', true, null, true,
+             'Why we ask: past accidents help decide the price of cover.', false, null),
+            (ins, motor, 8, 'photo_front', 'Front of the vehicle', 'photo', true, null, false, null, false, 'Show the number plate'),
+            (ins, motor, 9, 'photo_back', 'Back of the vehicle', 'photo', true, null, false, null, false, null),
+            (ins, motor, 10, 'id_document', 'National ID, front and back', 'document', true, null, false, null, false, null);
+    end if;
+
+    if not exists (select 1 from proposal_fields where product_id = pa) then
+        insert into proposal_fields (insurer_id, product_id, position, field_key, label, field_type, required, options,
+                                     is_material_fact, why_asked, is_health, help)
+        values
+            (ins, pa, 1, 'date_of_birth', 'Date of birth', 'date', true, null, false, null, false, null),
+            (ins, pa, 2, 'occupation', 'What work do you do?', 'text', true, null, true,
+             'Why we ask: some work carries more risk of accidents.', false, 'For example teacher, boda rider, farmer'),
+            (ins, pa, 3, 'dangerous_activities', 'Do you take part in motor racing, mining or similar?', 'boolean', true, null, true,
+             'Why we ask: these activities are not covered, and we need to know before we quote.', false, null),
+            (ins, pa, 4, 'disability', 'Do you have a disability or an injury that is still being treated?', 'boolean', true, null, true,
+             'Why we ask: an injury that started before cover is not covered.', true, null),
+            (ins, pa, 5, 'disability_detail', 'If yes, tell us about it', 'text', false, null, false, null, true, null),
+            (ins, pa, 6, 'id_document', 'National ID, front and back', 'document', true, null, false, null, false, null);
+    end if;
+
+    if not exists (select 1 from proposal_fields where product_id = fun) then
+        insert into proposal_fields (insurer_id, product_id, position, field_key, label, field_type, required, options,
+                                     is_material_fact, why_asked, is_health, help)
+        values
+            (ins, fun, 1, 'date_of_birth', 'Date of birth', 'date', true, null, false, null, false, null),
+            (ins, fun, 2, 'district', 'District', 'select', true,
+             '["Kampala", "Wakiso", "Mukono", "Mbarara", "Gulu", "Jinja", "Mbale", "Other"]', false, null, false, null),
+            (ins, fun, 3, 'serious_illness', 'Have you been treated for a serious illness in the last 2 years?', 'boolean', true, null, true,
+             'Why we ask: it decides when illness is covered. (Illustrative question.)', true, null),
+            (ins, fun, 4, 'illness_detail', 'If yes, which illness and when?', 'text', false, null, false, null, true, null),
+            (ins, fun, 5, 'id_document', 'National ID, front and back', 'document', true, null, false, null, false, null);
+    end if;
+end;
+$$;

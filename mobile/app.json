@@ -32,6 +32,19 @@
         {
           "faceIDPermission": "Allow $(PRODUCT_NAME) to unlock the app with Face ID."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take photos of what you insure and of your documents.",
+          "photosPermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to stamp photos of what you insure with where they were taken."
+        }
       ]
     ],
     "scheme": "ugainsurance",

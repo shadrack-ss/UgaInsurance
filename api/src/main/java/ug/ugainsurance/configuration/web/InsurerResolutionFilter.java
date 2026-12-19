@@ -42,6 +42,10 @@ public class InsurerResolutionFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
+        // A signed file link carries its insurer, so an <img> tag can open it without headers
+        if (path.startsWith("/v1/files/") && path.endsWith("/content")) {
+            return true;
+        }
         return !path.startsWith("/v1/");
     }
 

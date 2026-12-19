@@ -98,3 +98,59 @@ export const ago = (iso: string | null) => {
   const days = Math.round(mins / 1440)
   return `${days} day${days === 1 ? '' : 's'}`
 }
+
+// ---- applications (Day 5) ----
+
+export type Reading = { readPercent: number; understood: number; checks: number } | null
+
+export type QueueRow = {
+  id: string; number: string; client: string; product: string; reading: Reading; status: string; stage: string
+  waitingSeconds: number; clockPaused: boolean; submittedAt: string | null; assignedTo: string | null; mine: boolean
+  health: boolean; healthHidden: boolean
+}
+
+export type AppDocument = {
+  id: string; fieldKey: string | null; kind: string; contentType: string; sizeBytes: number; takenAt: string | null
+  lat: number | null; lng: number | null; health: boolean; url: string; createdAt: string
+}
+
+export type FrequencyOption = { frequency: string; instalmentUgx: number; payments: number; totalUgx: number }
+
+export type AppQuote = {
+  id: string; premiumUgx: number; sumInsuredUgx: number; excessUgx: number; insuredSummary: string
+  terms: Record<string, string[]>; frequencyOptions: FrequencyOption[]; coverStart: string; validUntil: string
+  issuedBy: string | null; issuedByRole: string | null; status: string; createdAt: string
+}
+
+export type StaffApplication = {
+  id: string; number: string; productId: string; product: string; category: string; status: string; stage: string
+  applicant: { name: string; phone: string; language: string; nationalId: string | null } | null
+  answers: { key: string; label: string; type: string; materialFact: boolean; health: boolean; value: unknown; hidden: boolean }[]
+  documents: AppDocument[]; hiddenDocuments: number; beneficiariesMode: string
+  beneficiaries: { id: string; firstName: string; middleName: string | null; surname: string; relationship: string; phone: string | null; sharePercent: number }[]
+  reading: Reading
+  infoRequest: { note: string; requestedAt: string; dueAt: string; reply: string | null; repliedAt: string | null } | null
+  quotes: AppQuote[]
+  pendingDecline: { proposedBy: string | null; reason: string; guideline: string; reapplyAfter: string | null; approvalId: string; mine: boolean } | null
+  decline: { reason: string; guideline: string; reapplyAfter: string | null } | null
+  events: { from: string | null; to: string; actor: string; note: string | null; at: string }[]
+  health: boolean; healthHidden: boolean; assignedTo: string | null; mine: boolean; canTake: boolean; canDecide: boolean
+  canRequestInfo: boolean; frequencyPreview: FrequencyOption[]; suggestedTerms: Record<string, string[]>
+  waitingSeconds: number; submittedAt: string | null
+}
+
+export const ugx = (n: number) => 'UGX ' + Math.round(n).toLocaleString('en-UG')
+
+/** "3 hours", "2 days": time with the insurer, without time waiting for the client. */
+export const waited = (seconds: number) => {
+  const h = seconds / 3600
+  if (h < 1) return `${Math.max(1, Math.round(seconds / 60))} min`
+  if (h < 24) return `${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}`
+  const d = Math.round(h / 24)
+  return `${d} day${d === 1 ? '' : 's'}`
+}
+
+export const stageTone = (status: string): 'live' | 'back' | 'done' | 'waiting' | 'draft' =>
+  status === 'quoted' ? 'live' : status === 'declined' ? 'back' : status === 'submitted' ? 'done'
+    : status === 'decline_awaiting_approval' || status === 'info_requested' ? 'waiting' : 'draft'
+
