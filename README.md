@@ -2,7 +2,7 @@
 
 A mobile platform that lets clients understand an insurance policy before they sign, then apply,
 pay and claim from their phones. Design: [docs/](docs/) (SRS 1.6, SDD 1.6, UML).
-Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Schema and entities: [docs/SCHEMA_GUIDE.md](docs/SCHEMA_GUIDE.md).
+Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Requirements audit: [docs/AUDIT_DAYS_1-3.md](docs/AUDIT_DAYS_1-3.md). Schema and entities: [docs/SCHEMA_GUIDE.md](docs/SCHEMA_GUIDE.md).
 
 ## Layout
 | Folder | What |

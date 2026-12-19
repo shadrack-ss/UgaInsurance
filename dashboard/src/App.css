@@ -129,3 +129,4 @@ input[type=checkbox], input[type=radio] { width: 18px; }
 .panel-card, .form, .row2 > label { min-width: 0; }
 @media (max-width: 1500px) { .editor { grid-template-columns: 220px minmax(0, 1fr); } .preview-wrap { display: none; } }
 @media (max-width: 1300px) { .review { grid-template-columns: 1fr; } .point-row { grid-template-columns: 110px 1fr 1fr 24px; } }
+.plain-review { flex-direction: row; align-items: center; gap: 12px; font-weight: 600; }

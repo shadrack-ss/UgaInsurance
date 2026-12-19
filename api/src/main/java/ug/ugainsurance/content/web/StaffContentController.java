@@ -115,6 +115,15 @@ class StaffContentController {
         return authoring.resolveFlag(actor.require(), id, flagId, body.resolution(), body.note());
     }
 
+    record Reviewed(boolean done) {
+    }
+
+    @PostMapping("/versions/{id}/plain-language-review")
+    @Operation(summary = "Confirm the cards read plainly (NFR-U-01; compliance, not the writer)")
+    VersionView plainLanguage(@PathVariable UUID id, @RequestBody Reviewed body) {
+        return authoring.plainLanguageReviewed(actor.require(), id, body.done());
+    }
+
     @PostMapping("/versions/{id}/send-back")
     @Operation(summary = "Return a version to the editor with a note (compliance)")
     VersionView sendBack(@PathVariable UUID id, @RequestBody Note body) {

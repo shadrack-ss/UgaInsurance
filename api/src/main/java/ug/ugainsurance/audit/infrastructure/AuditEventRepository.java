@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface AuditEventRepository extends JpaRepository<AuditEvent, UUID> {
 
     List<AuditEvent> findByInsurerIdOrderBySeqAsc(UUID insurerId);
+
+    List<AuditEvent> findTop100ByInsurerIdAndActionAndAtAfterOrderByAtDesc(UUID insurerId, String action, java.time.OffsetDateTime after);
 }

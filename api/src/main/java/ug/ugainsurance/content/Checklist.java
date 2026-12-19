@@ -3,6 +3,7 @@ package ug.ugainsurance.content;
 import ug.ugainsurance.content.domain.Card;
 import ug.ugainsurance.content.domain.Check;
 import ug.ugainsurance.content.domain.ContentFlag;
+import ug.ugainsurance.content.domain.ContentVersion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.stream.Collectors;
 
 /**
  * What a version must have before it is submitted and published (Figma 15, right column).
- * Submitting needs every item except "flags resolved"; publishing needs them all.
+ * Submitting needs every item except the two the reviewer completes ("plain-language review"
+ * and "flags resolved"); publishing needs them all.
  */
 final class Checklist {
 
@@ -27,11 +29,15 @@ final class Checklist {
 
     private static final Set<String> NEED_CLAUSE = Set.of("covered", "not_covered", "limit", "waiting_period", "excess");
     static final String FLAGS = "flags_resolved";
+    static final String PLAIN_LANGUAGE = "plain_language";
+    /** Items the reviewer completes; not needed to submit. */
+    static final Set<String> REVIEW_ITEMS = Set.of(FLAGS, PLAIN_LANGUAGE);
 
     private Checklist() {
     }
 
-    static List<Item> evaluate(List<Card> cards, Map<UUID, Check> checks, List<ContentFlag> flags, boolean flagsComputed) {
+    static List<Item> evaluate(ContentVersion v, List<Card> cards, Map<UUID, Check> checks, List<ContentFlag> flags,
+            boolean flagsComputed) {
         List<Item> items = new ArrayList<>();
         List<String> long_ = cards.stream().filter(c -> CardText.words(c) > 60).map(c -> "card " + c.getPosition()).toList();
         items.add(new Item("words", "Every card has 60 words or fewer", long_.isEmpty(),
@@ -57,9 +63,21 @@ final class Checklist {
                         : checks.size() + " of 3 checks (" + critical + " critical cards)"));
 
         boolean rights = cards.stream().anyMatch(c -> "rights".equals(c.getType())
-                && mentions(c, "IRA") && mentions(c, "Tribunal"));
-        items.add(new Item("rights", "Rights card names the IRA and the Insurance Appeals Tribunal", rights,
-                rights ? null : "Add a rights card that names both (FR-L-07)"));
+                && mentions(c, "insurer") && mentions(c, "IRA") && mentions(c, "Tribunal"));
+        items.add(new Item("rights", "Rights card explains complaining to the insurer, the IRA and the Insurance Appeals Tribunal",
+                rights, rights ? null : "Add a rights card that names all three (FR-L-07)"));
+
+        boolean wording = v.getPolicyWording() != null && !v.getPolicyWording().isBlank();
+        items.add(new Item("wording", "Full policy wording attached", wording,
+                wording ? null : "Clients open it from the summary before signing (FR-L-06)"));
+
+        long points = v.getThreePoints() == null ? 0 : v.getThreePoints().stream().filter(p -> p != null && !p.isBlank()).count();
+        items.add(new Item("three_points", "Three points to remember for the finish screen", points == 3,
+                points == 3 ? null : points + " of 3 written (FR-L-13)"));
+
+        boolean reviewed = v.getPlainLanguageReviewedById() != null;
+        items.add(new Item(PLAIN_LANGUAGE, "Plain-language review done", reviewed,
+                reviewed ? null : "The reviewer confirms every card reads plainly (NFR-U-01)"));
 
         long open = flags.stream().filter(f -> "open".equals(f.getStatus())).count();
         items.add(new Item(FLAGS, "All conflict flags resolved", flagsComputed && open == 0,
@@ -68,9 +86,9 @@ final class Checklist {
     }
 
     private static boolean mentions(Card c, String word) {
-        String all = String.join(" ", c.getTitle(), c.getBody() == null ? "" : c.getBody(),
+        String all = String.join(" ", c.getTitle(), c.getEyebrow() == null ? "" : c.getEyebrow(), c.getBody() == null ? "" : c.getBody(),
                 c.getExample() == null ? "" : c.getExample(),
                 c.getPoints() == null ? "" : c.getPoints().toString());
-        return all.contains(word);
+        return word.equals(word.toUpperCase()) ? all.contains(word) : all.toLowerCase().contains(word.toLowerCase());
     }
 }

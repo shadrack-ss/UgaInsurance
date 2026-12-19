@@ -32,11 +32,14 @@ public class Products {
     private final ProductRepository products;
     private final ContentVersionRepository versions;
     private final AuditLog audit;
+    private final ProductChanges changes;
 
-    public Products(ProductRepository products, ContentVersionRepository versions, AuditLog audit) {
+    public Products(ProductRepository products, ContentVersionRepository versions, AuditLog audit,
+            @org.springframework.context.annotation.Lazy ProductChanges changes) {
         this.products = products;
         this.versions = versions;
         this.audit = audit;
+        this.changes = changes;
     }
 
     @Transactional(readOnly = true)
@@ -48,12 +51,13 @@ public class Products {
     public ProductRow create(Actor actor, ProductInput in) {
         Roles.require(actor, Roles.ADMINISTRATOR, Roles.CONTENT_EDITOR);
         String code = in.code() == null ? "" : in.code().trim().toLowerCase().replaceAll("[^a-z0-9]+", "-");
-        if (code.isBlank()) {
+        if (code.isBlank() || code.length() > 40) {
             throw ApiException.badRequest("code_required", "Give the product a short code, like motor-tp", "code");
         }
         if (products.existsByInsurerIdAndCode(InsurerContext.require(), code)) {
             throw ApiException.conflict("code_taken", "Another product already uses this code");
         }
+        validate(in);
         Product p = new Product();
         p.setInsurerId(InsurerContext.require());
         p.setCode(code);
@@ -63,19 +67,40 @@ public class Products {
         return row(p);
     }
 
+    /**
+     * Changes a product. Before it has published content no client sees it, so the change applies
+     * at once. After that it is client-facing: the change becomes a new version that compliance
+     * approves and that applies from its publish date (FR-S-10).
+     */
     @Transactional
     public ProductRow update(Actor actor, java.util.UUID id, ProductInput in) {
         Roles.require(actor, Roles.ADMINISTRATOR, Roles.CONTENT_EDITOR);
         Product p = products.findByIdAndInsurerId(id, InsurerContext.require())
                 .orElseThrow(() -> ApiException.notFound("product_not_found", "No such product"));
-        apply(p, in);
-        audit.record(actor, "product_updated", "products", p.getId(), Map.of());
+        validate(in);
+        boolean live = !versions.findByProductIdAndLanguageOrderByVersionNoDesc(p.getId(), "en").stream()
+                .filter(v -> Set.of("published", "retired").contains(v.getStatus())).toList().isEmpty();
+        if (!live) {
+            apply(p, in);
+            audit.record(actor, "product_updated", "products", p.getId(), Map.of());
+            return row(p);
+        }
+        changes.propose(p, in, actor);
         return row(p);
     }
 
-    private static void apply(Product p, ProductInput in) {
-        if (in.name() == null || in.name().isBlank()) {
-            throw ApiException.badRequest("name_required", "Name the product", "name");
+    /** Applies an approved change (called by {@link ProductChanges}). */
+    void applyApproved(java.util.UUID productId, Map<String, Object> payload) {
+        Product p = products.findById(productId).orElseThrow();
+        apply(p, ProductChanges.input(payload));
+    }
+
+    private static void validate(ProductInput in) {
+        if (in.name() == null || in.name().isBlank() || in.name().trim().length() > 80) {
+            throw ApiException.badRequest("name_required", "Name the product (at most 80 characters)", "name");
+        }
+        if (in.summary() != null && in.summary().trim().length() > 120) {
+            throw ApiException.badRequest("summary_too_long", "Keep the line for lists to 120 characters", "summary");
         }
         if (!CATEGORIES.contains(in.category())) {
             throw ApiException.badRequest("invalid_category", "Choose a category", "category");
@@ -83,16 +108,28 @@ public class Products {
         if (!Set.of("general", "life").contains(in.businessClass())) {
             throw ApiException.badRequest("invalid_class", "Choose general or life business", "businessClass");
         }
+        if (in.claimNoticeDays() != null && (in.claimNoticeDays() < 1 || in.claimNoticeDays() > 365)) {
+            throw ApiException.badRequest("invalid_notice_days", "Days to report a claim must be 1 to 365", "claimNoticeDays");
+        }
+        if (in.paymentFrequencies() == null || in.paymentFrequencies().isEmpty()) {
+            throw ApiException.badRequest("frequency_required", "Choose at least one way to pay", "paymentFrequencies");
+        }
+        for (String f : in.paymentFrequencies()) {
+            if (!FREQUENCIES.contains(f)) {
+                throw ApiException.badRequest("invalid_frequency", "Unknown payment frequency " + f, "paymentFrequencies");
+            }
+        }
+    }
+
+    private static void apply(Product p, ProductInput in) {
+        validate(in);
         p.setName(in.name().trim());
         p.setSummary(in.summary() == null || in.summary().isBlank() ? null : in.summary().trim());
         p.setCategory(in.category());
         p.setBusinessClass(in.businessClass());
         p.setClaimNoticeDays(in.claimNoticeDays() == null ? 30 : in.claimNoticeDays());
         List<Map<String, Object>> freq = new ArrayList<>();
-        for (String f : in.paymentFrequencies() == null ? List.<String>of() : in.paymentFrequencies()) {
-            if (!FREQUENCIES.contains(f)) {
-                throw ApiException.badRequest("invalid_frequency", "Unknown payment frequency " + f, "paymentFrequencies");
-            }
+        for (String f : in.paymentFrequencies()) {
             freq.add(Map.of("frequency", f, "enabled", true));
         }
         p.setPaymentFrequencies(freq);
@@ -104,8 +141,9 @@ public class Products {
         Optional<ContentVersion> open = all.stream().filter(v -> Set.of("draft", "in_review", "approved").contains(v.getStatus())).findFirst();
         List<String> freq = p.getPaymentFrequencies().stream().filter(m -> !Boolean.FALSE.equals(m.get("enabled")))
                 .map(m -> String.valueOf(m.get("frequency"))).sorted((a, b) -> FREQUENCIES.indexOf(a) - FREQUENCIES.indexOf(b)).toList();
-        return new ProductRow(p.getId(), p.getCode(), p.getName(), p.getSummary(), p.getCategory(), p.getBusinessClass(), freq,
-                live.map(Products::ref).orElse(null), open.map(Products::ref).orElse(null));
+        return new ProductRow(p.getId(), p.getCode(), p.getName(), p.getSummary(), p.getCategory(), p.getBusinessClass(),
+                p.getClaimNoticeDays(), freq, live.map(Products::ref).orElse(null), open.map(Products::ref).orElse(null),
+                p.getId() == null ? null : changes.pending(p.getId()).orElse(null));
     }
 
     static VersionRef ref(ContentVersion v) {

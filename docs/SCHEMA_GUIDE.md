@@ -75,7 +75,7 @@ versioned (SDD 6.3). Rules:
 5. **V5** `payments` · `idempotency_keys`
 6. **V6** `files` · `claims` · `claim_events` · `claim_documents` · `messages`
 7. **V7** `consent` · `question` · `complaint` · `data_request` · `record_view` · `approval` · `config_version` · `notifications` · `audit_events`
-8. **V8** indexes on foreign keys · **V9** `shedlock` · **V10** typed actors, policy-client key, `beneficiaries` · **V11** card editor fields, `content_flags`, frozen-content triggers
+8. **V8** indexes on foreign keys · **V9** `shedlock` · **V10** typed actors, policy-client key, `beneficiaries` · **V11** card editor fields, `content_flags`, frozen-content triggers · **V12** single-use tickets and sender address on `otp_codes`, plain-language reviewer on `content_versions`, `config_version.published_at` and one open change per setting
 
 Note `files` must exist before `application_documents`; put `files` in V4 (or move
 `application_documents` to V6). Your choice — just keep the "earlier files only" rule.

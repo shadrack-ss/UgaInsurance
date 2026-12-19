@@ -53,7 +53,8 @@ export function Approvals({ me }: { me: StaffMe }) {
           ))}
           {rows.map((r) => (
             <tr key={r.id}>
-              <td><strong>{r.title}</strong>{r.title !== r.reason && <span className="sub">{r.reason}</span>}</td>
+              <td><strong>{r.title}</strong>{r.detail && <span className="sub">{r.detail}</span>}
+                {r.title !== r.reason && <span className="sub">“{r.reason}”</span>}</td>
               <td><strong>{r.askedBy?.name}</strong><span className="sub">{ROLE(r.askedBy?.role ?? '')}</span></td>
               <td>{tab === 'decided'
                 ? <><Badge tone={r.status === 'approved' ? 'live' : 'back'}>{r.status === 'approved' ? 'Approved' : 'Sent back'}</Badge>
@@ -87,6 +88,7 @@ function Decide({ row, onClose, onDone }: { row: ApprovalRow; onClose: () => voi
     <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="decide-title">
       <div className="modal">
         <h2 id="decide-title">{row.title}</h2>
+        {row.detail && <p><strong>What changes:</strong> {row.detail}</p>}
         <p className="muted">Asked by {row.askedBy?.name}: “{row.reason}”</p>
         <label>Your reason (needed to refuse)<textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} /></label>
         {error && <p className="error" role="alert">{error}</p>}

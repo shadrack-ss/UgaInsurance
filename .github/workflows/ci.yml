@@ -1,4 +1,5 @@
-# Runs the API's tests against a real PostGIS database on every push and pull request (NFR-M-02).
+# On every push and pull request: the API tests against a real PostGIS database, and the
+# dashboard and phone app type-checks, lint and build (NFR-M-02).
 name: CI
 
 on:
@@ -30,3 +31,39 @@ jobs:
           cache: maven
       - name: Build and test
         run: ./api/mvnw -B -f pom.xml verify
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type-check and build
+        run: npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint

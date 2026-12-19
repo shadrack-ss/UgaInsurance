@@ -46,8 +46,12 @@ public class InsurerDirectory {
      * @param issuer   the provider's issuer address; tokens from any other issuer are refused
      * @param audience the audience staff tokens must carry; "ugainsurance-api" if not set
      * @param clientId the dashboard's client ID at the provider
+     * @param requireSecondFactor refuse tokens that do not show a second factor in their amr claim
+     *        (NFR-S-05). On unless the insurer turns it off, e.g. for Google Workspace, whose
+     *        tokens do not carry amr and which enforces 2-step verification itself.
      */
-    public record StaffSignInSettings(String provider, String domain, String issuer, String audience, String clientId) {
+    public record StaffSignInSettings(String provider, String domain, String issuer, String audience, String clientId,
+                                      boolean requireSecondFactor) {
     }
 
     /** Used when an insurer has not set its own privacy notice version yet. */
@@ -129,7 +133,8 @@ public class InsurerDirectory {
         if (settings.get("staffSignIn") instanceof Map<?, ?> m && m.get("issuer") instanceof String issuer
                 && m.get("domain") instanceof String domain) {
             signIn = Optional.of(new StaffSignInSettings(text(m.get("provider"), "oidc"), domain.toLowerCase(),
-                    issuer, text(m.get("audience"), "ugainsurance-api"), text(m.get("clientId"), null)));
+                    issuer, text(m.get("audience"), "ugainsurance-api"), text(m.get("clientId"), null),
+                    !Boolean.FALSE.equals(m.get("requireSecondFactor"))));
         }
         return new InsurerInfo(insurer.getId(), insurer.getCode(), insurer.getName(), modules, signIn,
                 text(settings.get("privacyNoticeVersion"), DEFAULT_NOTICE_VERSION),

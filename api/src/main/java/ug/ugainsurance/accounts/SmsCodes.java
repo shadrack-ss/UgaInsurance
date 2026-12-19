@@ -33,6 +33,8 @@ public class SmsCodes {
     static final Duration RESEND_AFTER = Duration.ofSeconds(60);
     static final int MAX_TRIES = 5;
     static final int MAX_PER_HOUR = 4;
+    /** Codes one sender address may ask for in an hour, across all numbers (stops SMS pumping). */
+    static final int MAX_PER_IP_PER_HOUR = 10;
 
     /** Sent: when the code stops working and when another may be asked for. */
     public record Sent(String phone, long expiresInSeconds, long resendInSeconds) {
@@ -56,7 +58,7 @@ public class SmsCodes {
     }
 
     @Transactional
-    public Sent send(String rawPhone, String purpose) {
+    public Sent send(String rawPhone, String purpose, String ip) {
         String phone = Phones.e164(rawPhone);
         if (!PURPOSES.contains(purpose)) {
             throw ApiException.badRequest("invalid_purpose", "Purpose must be register, new_device or reset_pin", "purpose");
@@ -75,6 +77,10 @@ public class SmsCodes {
             long wait = Duration.between(now, last.get().getCreatedAt().plus(RESEND_AFTER)).toSeconds() + 1;
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "resend_too_soon", "Wait " + wait + " seconds before asking again");
         }
+        if (ip != null && codes.countByRequestedIpAndCreatedAtAfter(ip, now.minusHours(1)) >= MAX_PER_IP_PER_HOUR) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "too_many_codes",
+                    "Too many codes have been asked for from this connection. Try again in an hour.");
+        }
         if (codes.countByInsurerIdAndPhoneAndCreatedAtAfter(insurer, phone, now.minusHours(1)) >= MAX_PER_HOUR) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "too_many_codes",
                     "Too many codes for this number. Try again in an hour.");
@@ -87,6 +93,7 @@ public class SmsCodes {
         row.setCodeHash(secrets.hashCode(phone, purpose, code));
         row.setExpiresAt(now.plus(LIFETIME));
         row.setCreatedAt(now);
+        row.setRequestedIp(ip);
         codes.save(row);
         // No name, ID or policy detail in the SMS (FR-N-04)
         try {
@@ -96,6 +103,26 @@ public class SmsCodes {
                     "We could not send the SMS just now. Try again in a minute.");
         }
         return new Sent(Phones.masked(phone), LIFETIME.toSeconds(), RESEND_AFTER.toSeconds());
+    }
+
+    /**
+     * Marks a ticket used, in the caller's transaction: a second use is refused. If the step that
+     * uses it fails and rolls back, the ticket can be tried again.
+     */
+    @Transactional
+    public void useTicket(ClientTokens.Ticket ticket) {
+        OtpCode row = codes.findById(ticket.codeId()).filter(c -> c.getInsurerId().equals(ticket.insurerId())
+                        && c.getPhone().equals(ticket.phone()) && c.getPurpose().equals(ticket.purpose()))
+                .orElseThrow(SmsCodes::ticketInvalid);
+        if (row.getTicketUsedAt() != null) {
+            throw ticketInvalid();
+        }
+        row.setTicketUsedAt(OffsetDateTime.now(clock));
+        codes.flush();
+    }
+
+    private static ApiException ticketInvalid() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "ticket_invalid", "This step has expired. Ask for a new SMS code.", "ticket");
     }
 
     /** A wrong try is counted even though the request fails, so the rollback is suppressed. */
@@ -117,6 +144,6 @@ public class SmsCodes {
                     "That code is not right. " + left + (left == 1 ? " try" : " tries") + " left.", "code");
         }
         row.setConsumedAt(now);
-        return tokens.ticket(phone, purpose, insurer);
+        return tokens.ticket(phone, purpose, insurer, row.getId());
     }
 }

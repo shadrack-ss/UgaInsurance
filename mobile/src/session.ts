@@ -19,6 +19,14 @@ export type SavedProfile = { phone: string; maskedPhone: string; firstName: stri
 
 let accessToken: string | null = null;
 let accessExpires = 0;
+/**
+ * The app opens only with the PIN or fingerprint and locks after 5 minutes idle (NFR-S-01).
+ * Until the client unlocks it in this run of the app, no token is handed out, even though a
+ * refresh token is saved.
+ */
+let unlocked = false;
+let lastActive = Date.now();
+export const IDLE_LIMIT_MS = 5 * 60 * 1000;
 
 export const platform = Platform.OS;
 
@@ -38,6 +46,11 @@ export async function savedProfile(): Promise<SavedProfile | null> {
 
 /** Called after any successful sign-up, log-in or PIN reset. */
 export async function start(session: Session, phone: string): Promise<void> {
+  // A PIN log-in replaces the saved session: end the old one at the server
+  const previous = await getItem(KEYS.refresh);
+  if (previous && previous !== session.refreshToken) void api.logOut(previous).catch(() => undefined);
+  unlocked = true;
+  lastActive = Date.now();
   accessToken = session.accessToken;
   accessExpires = Date.now() + (session.expiresIn - 30) * 1000;
   await setItem(KEYS.refresh, session.refreshToken);
@@ -48,6 +61,7 @@ export async function start(session: Session, phone: string): Promise<void> {
 
 /** A valid access token, renewing it with the refresh token when needed; null = log in again. */
 export async function token(): Promise<string | null> {
+  if (!unlocked) return null;
   if (accessToken && Date.now() < accessExpires) return accessToken;
   const refresh = await getItem(KEYS.refresh);
   if (!refresh) return null;
@@ -62,10 +76,30 @@ export async function token(): Promise<string | null> {
   }
 }
 
+/** Locks the app: the PIN or fingerprint is needed again. The session itself stays. */
+export function lock(): void {
+  unlocked = false;
+  accessToken = null;
+}
+
+export function isUnlocked(): boolean {
+  return unlocked;
+}
+
+/** Any touch counts as activity. */
+export function touch(): void {
+  lastActive = Date.now();
+}
+
+export function idleTooLong(now = Date.now()): boolean {
+  return now - lastActive > IDLE_LIMIT_MS;
+}
+
 /** Ends the session here. The profile stays so the log-in screen can greet the client. */
 export async function logOut(): Promise<void> {
   const refresh = await getItem(KEYS.refresh);
   accessToken = null;
+  unlocked = false;
   await removeItem(KEYS.refresh);
   if (refresh) await api.logOut(refresh).catch(() => undefined);
 }

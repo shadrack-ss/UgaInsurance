@@ -115,12 +115,21 @@ public class ContentAuthoring {
         if (meta.title() == null || meta.title().isBlank()) {
             throw ApiException.badRequest("title_required", "Give the product a title clients will see", "title");
         }
+        if (meta.title().trim().length() > 80) {
+            throw ApiException.badRequest("title_too_long", "Keep the title to 80 characters", "title");
+        }
+        if (meta.policyWording() != null && meta.policyWording().length() > 200_000) {
+            throw ApiException.badRequest("wording_too_long", "The policy wording is too long to store", "policyWording");
+        }
         v.setTitle(meta.title().trim());
         v.setPolicyWording(meta.policyWording());
         List<String> points = meta.threePoints() == null ? List.of() : meta.threePoints().stream()
                 .filter(Objects::nonNull).map(String::trim).filter(s -> !s.isEmpty()).toList();
         if (points.size() > 3) {
             throw ApiException.badRequest("too_many_points", "The finish screen shows three points", "threePoints");
+        }
+        if (points.stream().anyMatch(p -> p.length() > 120)) {
+            throw ApiException.badRequest("point_too_long", "Keep each point to 120 characters", "threePoints");
         }
         v.setThreePoints(new ArrayList<>(points));
         return view(v);
@@ -131,6 +140,9 @@ public class ContentAuthoring {
     public VersionView replaceCards(Actor actor, UUID versionId, List<CardInput> input) {
         Roles.require(actor, Roles.CONTENT_EDITOR);
         ContentVersion v = draft(versionId);
+        if (input.size() > 40) {
+            throw ApiException.badRequest("too_many_cards", "A version has at most 40 cards", "cards");
+        }
         for (int i = 0; i < input.size(); i++) {
             validate(input.get(i), i + 1);
         }
@@ -152,8 +164,8 @@ public class ContentAuthoring {
         Roles.require(actor, Roles.CONTENT_EDITOR);
         ContentVersion v = draft(versionId);
         List<Card> list = cards.findByVersionIdOrderByPositionAsc(v.getId());
-        List<Checklist.Item> failing = Checklist.evaluate(list, checksByCard(list), List.of(), true).stream()
-                .filter(i -> !i.ok() && !Checklist.FLAGS.equals(i.key())).toList();
+        List<Checklist.Item> failing = Checklist.evaluate(v, list, checksByCard(list), List.of(), true).stream()
+                .filter(i -> !i.ok() && !Checklist.REVIEW_ITEMS.contains(i.key())).toList();
         if (!failing.isEmpty()) {
             throw ApiException.unprocessable("checklist_incomplete",
                     failing.stream().map(i -> i.label() + (i.detail() == null ? "" : " (" + i.detail() + ")"))
@@ -170,6 +182,8 @@ public class ContentAuthoring {
             flags.save(f);
         }
         v.setStatus("in_review");
+        v.setPlainLanguageReviewedById(null);
+        v.setPlainLanguageReviewedAt(null);
         v.setSubmittedById(actor.id());
         v.setSubmittedAt(OffsetDateTime.now());
         v.setReviewNote(null);
@@ -199,13 +213,29 @@ public class ContentAuthoring {
         return view(v);
     }
 
+    /**
+     * The reviewer confirms every card reads plainly (NFR-U-01). Done by the compliance officer
+     * who reviews the version, never by its writer; needed before it can be approved.
+     */
+    @Transactional
+    public VersionView plainLanguageReviewed(Actor actor, UUID versionId, boolean done) {
+        Roles.require(actor, Roles.COMPLIANCE_OFFICER);
+        ContentVersion v = inReview(versionId);
+        notOwnWork(actor, v);
+        v.setPlainLanguageReviewedById(done ? actor.id() : null);
+        v.setPlainLanguageReviewedAt(done ? OffsetDateTime.now() : null);
+        audit.record(actor, done ? "content_plain_language_reviewed" : "content_plain_language_review_undone",
+                "content_versions", v.getId(), Map.of("versionNo", v.getVersionNo()));
+        return view(v);
+    }
+
     /** In review → Draft, with a note the editor sees. */
     @Transactional
     public VersionView sendBack(Actor actor, UUID versionId, String note) {
         Roles.require(actor, Roles.COMPLIANCE_OFFICER);
         ContentVersion v = inReview(versionId);
-        if (note == null || note.isBlank()) {
-            throw ApiException.badRequest("note_required", "Tell the editor what to change", "note");
+        if (note == null || note.isBlank() || note.length() > 2000) {
+            throw ApiException.badRequest("note_required", "Tell the editor what to change (at most 2,000 characters)", "note");
         }
         v.setStatus("draft");
         v.setReviewNote(note.trim());
@@ -225,7 +255,7 @@ public class ContentAuthoring {
         ContentVersion v = inReview(versionId);
         notOwnWork(actor, v);
         List<Card> list = cards.findByVersionIdOrderByPositionAsc(v.getId());
-        List<Checklist.Item> failing = Checklist.evaluate(list, checksByCard(list), flags.findByVersionIdOrderByCreatedAtAsc(v.getId()), true)
+        List<Checklist.Item> failing = Checklist.evaluate(v, list, checksByCard(list), flags.findByVersionIdOrderByCreatedAtAsc(v.getId()), true)
                 .stream().filter(i -> !i.ok()).toList();
         if (!failing.isEmpty()) {
             throw ApiException.unprocessable("checklist_incomplete",
@@ -328,6 +358,13 @@ public class ContentAuthoring {
             if (!CardText.TONES.contains(String.valueOf(p.get("tone")))) {
                 throw ApiException.badRequest("invalid_point", "Card " + position + ": each point needs a tone", where + ".points");
             }
+            if (p.keySet().stream().anyMatch(k -> !Set.of("tone", "label", "text").contains(k))
+                    || String.valueOf(p.get("label")).length() > 80 || String.valueOf(p.get("text")).length() > 300) {
+                throw ApiException.badRequest("invalid_point", "Card " + position + ": a point has a tone, a short label and its text", where + ".points");
+            }
+        }
+        if ((in.eyebrow() != null && in.eyebrow().length() > 60) || (in.clauseRef() != null && in.clauseRef().length() > 120)) {
+            throw ApiException.badRequest("field_too_long", "Card " + position + ": eyebrow up to 60 and clauses up to 120 characters", where);
         }
         if (in.points() != null && in.points().size() > 8) {
             throw ApiException.badRequest("too_many_points", "Card " + position + ": at most 8 points", where + ".points");
@@ -339,7 +376,9 @@ public class ContentAuthoring {
         }
         CheckInput k = in.check();
         if (k != null && Boolean.TRUE.equals(in.critical())) {
-            if (k.question() == null || k.question().isBlank() || k.explanation() == null || k.explanation().isBlank()) {
+            if (k.question() == null || k.question().isBlank() || k.explanation() == null || k.explanation().isBlank()
+                    || k.question().length() > 300 || k.explanation().length() > 500
+                    || (k.options() != null && k.options().stream().anyMatch(o -> o != null && o.length() > 120))) {
                 throw ApiException.badRequest("invalid_check", "Card " + position + ": the check needs a question and an explanation", where + ".check");
             }
             if (k.options() == null || k.options().size() < 2 || k.options().size() > 3
@@ -416,7 +455,7 @@ public class ContentAuthoring {
         List<FlagView> flagViews = flagList.stream().map(f -> new FlagView(f.getId(), f.getTerm(), f.getStatus(), f.getResolution(),
                 f.getNote(), side(f.getCoveredCard(), true, f.getTerm()), side(f.getNotCoveredCard(), false, f.getTerm()),
                 person(names.get(f.getResolvedById())), f.getResolvedAt())).toList();
-        List<ChecklistItem> checklist = Checklist.evaluate(list, byCard, flagList, flagsComputed).stream()
+        List<ChecklistItem> checklist = Checklist.evaluate(v, list, byCard, flagList, flagsComputed).stream()
                 .map(i -> new ChecklistItem(i.key(), i.label(), i.ok(), i.detail())).toList();
         List<VersionRef> history = versions.findByProductIdAndLanguageOrderByVersionNoDesc(v.getProduct().getId(), v.getLanguage())
                 .stream().filter(o -> !o.getId().equals(v.getId())).map(Products::ref).toList();

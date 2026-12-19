@@ -17,6 +17,7 @@ export function Products({ me, mode }: { me: StaffMe; mode: 'setup' | 'content' 
   const [rows, setRows] = useState<ProductRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<ProductRow | null>(null)
   const navigate = useNavigate()
   const canAdd = ['administrator', 'content_editor'].includes(me.role)
   const isEditor = me.role === 'content_editor'
@@ -62,8 +63,11 @@ export function Products({ me, mode }: { me: StaffMe; mode: 'setup' | 'content' 
               <td>{CATEGORY[p.category] ?? p.category}</td>
               <td>{pay(p.paymentFrequencies)}</td>
               <td>{p.live ? `v${p.live.versionNo} · since ${date(p.live.publishedAt)}` : 'Not live yet'}</td>
-              <td><Status p={p} /></td>
+              <td><Status p={p} />
+                {p.pendingChange && <span className="sub">Change v{p.pendingChange.version} {p.pendingChange.status === 'approved'
+                  ? `approved, applies ${date(p.pendingChange.activeFrom)}` : 'waiting for compliance'}</span>}</td>
               <td className="right">
+                {mode === 'setup' && canAdd && !p.pendingChange && <button className="link" onClick={() => setEditing(p)}>Edit</button>}{' '}
                 <button className="link" onClick={() => open(p)}>
                   {isEditor && mode === 'content' && !p.open ? (p.live ? 'New version ›' : 'Write cards ›') : 'Open ›'}
                 </button>
@@ -84,7 +88,8 @@ export function Products({ me, mode }: { me: StaffMe; mode: 'setup' | 'content' 
           </ul>
         </section>
       )}
-      {adding && <AddProduct onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}
+      {adding && <ProductForm onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}
+      {editing && <ProductForm product={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />}
     </div>
   )
 }
@@ -97,15 +102,32 @@ function Status({ p }: { p: ProductRow }) {
   return <Badge tone="draft">No content yet</Badge>
 }
 
-function AddProduct({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState({ name: '', code: '', summary: '', category: 'motor', businessClass: 'general', claimNoticeDays: 30 })
-  const [freq, setFreq] = useState<string[]>(['yearly'])
+/**
+ * Add a product, or change one. A product with live content is client-facing, so a change is
+ * sent to compliance with a reason and a date it applies from (FR-S-10).
+ */
+function ProductForm({ product, onClose, onSaved }: { product?: ProductRow; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({
+    name: product?.name ?? '', code: product?.code ?? '', summary: product?.summary ?? '', category: product?.category ?? 'motor',
+    businessClass: product?.businessClass ?? 'general', claimNoticeDays: product?.claimNoticeDays ?? 30,
+  })
+  const [freq, setFreq] = useState<string[]>(product?.paymentFrequencies ?? ['yearly'])
+  const [reason, setReason] = useState('')
+  const [from, setFrom] = useState('')
   const [error, setError] = useState<ApiError | null>(null)
   const [busy, setBusy] = useState(false)
+  const live = !!product?.live
   async function save() {
     setBusy(true)
     try {
-      await api('POST', '/staff/products', { ...f, code: f.code || f.name, paymentFrequencies: freq })
+      if (product) {
+        await api('PUT', `/staff/products/${product.id}`, {
+          ...f, paymentFrequencies: freq, reason: live ? reason : undefined,
+          activeFrom: live && from ? new Date(`${from}T00:00:00+03:00`).toISOString() : undefined,
+        })
+      } else {
+        await api('POST', '/staff/products', { ...f, code: f.code || f.name, paymentFrequencies: freq })
+      }
       onSaved()
     } catch (e) {
       setError(e as ApiError)
@@ -116,10 +138,11 @@ function AddProduct({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="add-title">
       <div className="modal">
-        <h2 id="add-title">Add product</h2>
-        <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></label>
-        <label>Short code<input value={f.code} placeholder="e.g. motor-comp" onChange={(e) => setF({ ...f, code: e.target.value })} /></label>
-        <label>One line for lists<input value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
+        <h2 id="add-title">{product ? `Change ${product.name}` : 'Add product'}</h2>
+        {live && <p className="note">Clients can see this product, so the change goes to a compliance officer and applies from the date you choose.</p>}
+        <label>Name<input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></label>
+        {!product && <label>Short code<input value={f.code} maxLength={40} placeholder="e.g. motor-comp" onChange={(e) => setF({ ...f, code: e.target.value })} /></label>}
+        <label>One line for lists<input value={f.summary} maxLength={120} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
         <div className="row2">
           <label>Category
             <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
@@ -142,9 +165,14 @@ function AddProduct({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         </fieldset>
         <label>Days to report a claim<input type="number" min={1} value={f.claimNoticeDays}
           onChange={(e) => setF({ ...f, claimNoticeDays: Number(e.target.value) })} /></label>
+        {live && <>
+          <label>Why it changes (the compliance officer reads this)<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <label>Applies from (empty: as soon as it is approved)<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        </>}
         {error && <p className="error" role="alert">{error.message}</p>}
         <div className="actions"><button className="secondary" onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={save} disabled={busy || !f.name.trim()}>Add product</button></div>
+          <button className="primary" onClick={save} disabled={busy || !f.name.trim() || freq.length === 0 || (live && !reason.trim())}>
+            {!product ? 'Add product' : live ? 'Send for approval' : 'Save'}</button></div>
       </div>
     </div>
   )

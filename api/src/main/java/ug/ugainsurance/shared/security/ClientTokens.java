@@ -41,8 +41,11 @@ public class ClientTokens {
     public static final Duration ACCESS_LIFETIME = Duration.ofMinutes(15);
     public static final Duration TICKET_LIFETIME = Duration.ofMinutes(10);
 
-    /** What a confirmed SMS code proves: this phone, for this purpose, at this insurer. */
-    public record Ticket(String phone, String purpose, UUID insurerId) {
+    /**
+     * What a confirmed SMS code proves: this phone, for this purpose, at this insurer. codeId names
+     * the SMS code row, so the step that uses the ticket can make sure it is used only once.
+     */
+    public record Ticket(String phone, String purpose, UUID insurerId, UUID codeId) {
     }
 
     private final NimbusJwtEncoder encoder;
@@ -73,11 +76,11 @@ public class ClientTokens {
                 .build());
     }
 
-    public String ticket(String phone, String purpose, UUID insurerId) {
+    public String ticket(String phone, String purpose, UUID insurerId, UUID codeId) {
         Instant now = clock.instant();
         return encode(JwtClaimsSet.builder()
                 .issuer(ISSUER).subject(phone).issuedAt(now).expiresAt(now.plus(TICKET_LIFETIME))
-                .id(UUID.randomUUID().toString())
+                .id(codeId.toString())
                 .claim("typ", "ticket").claim("purpose", purpose).claim("ins", insurerId.toString())
                 .build());
     }
@@ -88,7 +91,7 @@ public class ClientTokens {
             Jwt jwt = decoder.decode(token);
             if ("ticket".equals(jwt.getClaimAsString("typ")) && purpose.equals(jwt.getClaimAsString("purpose"))
                     && insurerId.toString().equals(jwt.getClaimAsString("ins"))) {
-                return new Ticket(jwt.getSubject(), purpose, insurerId);
+                return new Ticket(jwt.getSubject(), purpose, insurerId, UUID.fromString(jwt.getId()));
             }
         } catch (JwtException e) {
             // fall through: expired, forged or malformed

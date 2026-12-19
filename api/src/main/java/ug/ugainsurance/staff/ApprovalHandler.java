@@ -26,6 +26,11 @@ public interface ApprovalHandler {
         return request.requestReason();
     }
 
+    /** What exactly changes, in plain words, for the person deciding (e.g. "Payment: yearly → quarterly, yearly"). */
+    default String detail(ApprovalRequest request) {
+        return null;
+    }
+
     /** Called in the deciding transaction; throw an ApiException to refuse. */
     void approved(ApprovalRequest request, Actor approver);
 

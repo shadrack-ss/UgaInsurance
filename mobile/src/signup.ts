@@ -20,5 +20,8 @@ export const signUp: SignUp = {
   noticeVersion: '', health: false, analytics: false, marketing: false,
 };
 
-/** Between "enter PIN" and "confirm this phone": the PIN waits here, in memory, for the retry. */
-export const pending: { phone: string; pin: string } = { phone: '', pin: '' };
+/**
+ * Between steps, in memory only: the PIN waiting for the new-phone retry, and the ticket from a
+ * confirmed reset code. Never in the address, where it would land in history.
+ */
+export const pending: { phone: string; pin: string; ticket: string } = { phone: '', pin: '', ticket: '' };

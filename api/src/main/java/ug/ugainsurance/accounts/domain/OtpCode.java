@@ -46,6 +46,12 @@ public class OtpCode {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "ticket_used_at")
+    private OffsetDateTime ticketUsedAt;
+
+    @Column(name = "requested_ip", length = Integer.MAX_VALUE)
+    private String requestedIp;
+
     public UUID getId() {
         return id;
     }
@@ -116,5 +122,20 @@ public class OtpCode {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+    public OffsetDateTime getTicketUsedAt() {
+        return ticketUsedAt;
+    }
+
+    public void setTicketUsedAt(OffsetDateTime ticketUsedAt) {
+        this.ticketUsedAt = ticketUsedAt;
+    }
+
+    public String getRequestedIp() {
+        return requestedIp;
+    }
+
+    public void setRequestedIp(String requestedIp) {
+        this.requestedIp = requestedIp;
     }
 }

@@ -3,10 +3,12 @@ import {
   NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold,
 } from '@expo-google-fonts/nunito-sans';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { AppState, View } from 'react-native';
+import { idleTooLong, isUnlocked, lock, touch } from '../session';
 import { colors } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,11 +20,29 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded) SplashScreen.hide();
   }, [loaded]);
+
+  // Lock after 5 minutes without a touch, or when the app comes back after 5 minutes away
+  const lockIfIdle = useRef(() => {
+    if (isUnlocked() && idleTooLong()) {
+      lock();
+      router.replace('/login');
+    }
+  });
+  useEffect(() => {
+    const timer = setInterval(lockIfIdle.current, 15_000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') lockIfIdle.current();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, []);
   if (!loaded) return null;
   return (
-    <>
+    <View style={{ flex: 1 }} onTouchStart={touch}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
-    </>
+    </View>
   );
 }

@@ -11,6 +11,8 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
 
     long countByInsurerIdAndPhoneAndCreatedAtAfter(UUID insurerId, String phone, OffsetDateTime since);
 
+    long countByRequestedIpAndCreatedAtAfter(String requestedIp, OffsetDateTime since);
+
     Optional<OtpCode> findFirstByInsurerIdAndPhoneOrderByCreatedAtDesc(UUID insurerId, String phone);
 
     Optional<OtpCode> findFirstByInsurerIdAndPhoneAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(

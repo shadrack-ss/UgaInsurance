@@ -29,7 +29,7 @@ class ApprovalsController {
     record Person(String name, String role) {
     }
 
-    record Row(UUID id, String action, String title, String reason, String why, Person askedBy, OffsetDateTime requestedAt,
+    record Row(UUID id, String action, String title, String detail, String reason, String why, Person askedBy, OffsetDateTime requestedAt,
                Long amountUgx, String status, Person decidedBy, String decisionReason, OffsetDateTime decidedAt) {
     }
 
@@ -52,7 +52,7 @@ class ApprovalsController {
     List<Row> list(@RequestParam(defaultValue = "waiting") String view) {
         List<ApprovalRequest> rows = switch (view) {
             case "mine" -> approvals.askedBy(actor.require());
-            case "decided" -> approvals.decidedSince(OffsetDateTime.now().minusDays(30));
+            case "decided" -> approvals.decidedSince(actor.require(), OffsetDateTime.now().minusDays(30));
             default -> approvals.waitingFor(actor.require());
         };
         Set<UUID> ids = new HashSet<>();
@@ -61,7 +61,7 @@ class ApprovalsController {
             if (r.decidedBy() != null) ids.add(r.decidedBy());
         });
         Map<UUID, StaffDirectory.Person> people = directory.findAll(ids);
-        return rows.stream().map(r -> new Row(r.id(), r.action(), approvals.title(r), r.requestReason(),
+        return rows.stream().map(r -> new Row(r.id(), r.action(), approvals.title(r), approvals.detail(r), r.requestReason(),
                 approvals.whyItNeedsASecondPerson(r.action()), person(people.get(r.requestedBy())), r.requestedAt(),
                 r.amountUgx(), r.status(), person(people.get(r.decidedBy())), r.decisionReason(), r.decidedAt())).toList();
     }

@@ -56,6 +56,9 @@ public class ConfigVersion {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "published_at")
+    private OffsetDateTime publishedAt;
+
     public UUID getId() {
         return id;
     }
@@ -142,5 +145,12 @@ public class ConfigVersion {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+    public OffsetDateTime getPublishedAt() {
+        return publishedAt;
+    }
+
+    public void setPublishedAt(OffsetDateTime publishedAt) {
+        this.publishedAt = publishedAt;
     }
 }

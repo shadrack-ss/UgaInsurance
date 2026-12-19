@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { onBeforeIdleSignOut } from '../idle'
 import { Link, useParams } from 'react-router'
 import { ago, api, ApiError, date, ROLE } from '../api'
 import type { CardData, CheckData, Point, Version } from '../api'
@@ -81,6 +82,18 @@ function Editor({ v, onChange }: { v: Version; onChange: (v: Version) => void })
       setBusy(false)
     }
   }
+
+  // Save the draft before an idle sign-out (Figma 100)
+  const saveRef = useRef(save)
+  const dirtyRef = useRef(dirty)
+  useEffect(() => {
+    saveRef.current = save
+    dirtyRef.current = dirty
+  })
+  useEffect(() => onBeforeIdleSignOut(async () => {
+    if (!dirtyRef.current) return null
+    return (await saveRef.current()) ? `${v.productName}, version ${v.versionNo}` : null
+  }), [v.productName, v.versionNo])
 
   const addCard = () => {
     const keyFact = true
@@ -288,11 +301,19 @@ function Review({ v, me, onChange }: { v: Version; me: StaffMe; onChange: (v: Ve
           <button className="secondary" onClick={() => setSending(true)} disabled={own}>Return to editor</button>
           <button className="primary" disabled={own || blocking.length > 0}
             onClick={() => act(() => api<Version>('POST', `/staff/versions/${v.id}/approve`, {}))}>
-            {open.length ? `🔒 Publish · resolve ${open.length} flag${open.length === 1 ? '' : 's'} first` : 'Publish'}
+            {open.length ? `🔒 Publish · resolve ${open.length} flag${open.length === 1 ? '' : 's'} first`
+              : blocking.length ? '🔒 Publish · finish the checklist' : 'Publish'}
           </button>
         </div>
       </header>
       {own && <div className="banner warn">You wrote or submitted this version, so another compliance officer must review it.</div>}
+      {!own && (
+        <label className="inline panel-card plain-review">
+          <input type="checkbox" checked={v.checklist.find((i) => i.key === 'plain_language')?.ok ?? false}
+            onChange={(e) => act(() => api<Version>('POST', `/staff/versions/${v.id}/plain-language-review`, { done: e.target.checked }))} />
+          I have read every card and each one is in plain language a client will understand (NFR-U-01)
+        </label>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {v.flags.length > 0 && (
         <div className="banner warn">

@@ -97,7 +97,7 @@ export default function LogIn() {
         extraKey={fingerprint ? <Pressable onPress={useFingerprint} accessibilityRole="button" accessibilityLabel="Use fingerprint">
           <Icon name="fingerprint" size={26} color={colors.primary} /></Pressable> : undefined} />
       {error && (error.code === 'wrong_pin' ? <ErrorText>{error.message}</ErrorText> : <Note tone="error" icon="info">{error.message}</Note>)}
-      <TextLink label="Forgot your PIN?" onPress={() => router.push({ pathname: '/forgot/code', params: { phone } })} />
+      <TextLink label="Forgot your PIN?" onPress={() => { pending.phone = phone; router.push('/forgot/code'); }} />
     </Screen>
   );
 }

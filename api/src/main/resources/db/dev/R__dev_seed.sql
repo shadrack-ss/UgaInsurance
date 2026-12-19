@@ -7,6 +7,8 @@ on conflict (code) do nothing;
 
 -- Staff sign in through the local Keycloak realm (infra/keycloak). The domain check (FR-S-19)
 -- uses the demo domain; the realm adds a matching "hd" claim like Google Workspace would.
+-- requireSecondFactor is off here only so the demo logins need no authenticator app; a real
+-- insurer leaves it on (NFR-S-05), or enforces 2-step verification in Google Workspace.
 update insurers
 set settings = settings || jsonb_build_object(
         'staffSignIn', jsonb_build_object(
@@ -14,7 +16,8 @@ set settings = settings || jsonb_build_object(
             'domain', 'demo.ugainsurance.test',
             'issuer', 'http://localhost:8180/realms/ugainsurance',
             'audience', 'ugainsurance-api',
-            'clientId', 'ugainsurance-dashboard'),
+            'clientId', 'ugainsurance-dashboard',
+            'requireSecondFactor', false),
         'privacyNoticeVersion', '1.0')
 where code = 'demo';
 

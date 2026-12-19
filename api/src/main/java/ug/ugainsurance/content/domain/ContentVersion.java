@@ -95,6 +95,12 @@ public class ContentVersion {
     @Column(name = "publish_at")
     private OffsetDateTime publishAt;
 
+    @Column(name = "plain_language_reviewed_by")
+    private UUID plainLanguageReviewedById;
+
+    @Column(name = "plain_language_reviewed_at")
+    private OffsetDateTime plainLanguageReviewedAt;
+
     public UUID getId() {
         return id;
     }
@@ -268,5 +274,20 @@ public class ContentVersion {
 
     public void setPublishAt(OffsetDateTime publishAt) {
         this.publishAt = publishAt;
+    }
+    public UUID getPlainLanguageReviewedById() {
+        return plainLanguageReviewedById;
+    }
+
+    public void setPlainLanguageReviewedById(UUID plainLanguageReviewedById) {
+        this.plainLanguageReviewedById = plainLanguageReviewedById;
+    }
+
+    public OffsetDateTime getPlainLanguageReviewedAt() {
+        return plainLanguageReviewedAt;
+    }
+
+    public void setPlainLanguageReviewedAt(OffsetDateTime plainLanguageReviewedAt) {
+        this.plainLanguageReviewedAt = plainLanguageReviewedAt;
     }
 }

@@ -88,6 +88,19 @@ public class AuditLog {
      * or null when the whole chain is intact.
      */
     @Transactional(readOnly = true)
+    /** A recorded event as other modules read it. */
+    public record Entry(UUID id, String action, String actorType, UUID actorId, String entity, UUID entityId,
+                        Map<String, Object> details, java.time.OffsetDateTime at) {
+    }
+
+    /** The current insurer's events of one kind since a time, newest first (at most 100). */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<Entry> find(String action, java.time.OffsetDateTime since) {
+        return events.findTop100ByInsurerIdAndActionAndAtAfterOrderByAtDesc(InsurerContext.require(), action, since).stream()
+                .map(e -> new Entry(e.getId(), e.getAction(), e.getActorType(), e.getActorId(), e.getEntity(), e.getEntityId(),
+                        e.getDetails(), e.getAt())).toList();
+    }
+
     public UUID verify(UUID insurerId) {
         String expectedPrev = null;
         List<AuditEvent> chain = events.findByInsurerIdOrderBySeqAsc(insurerId);

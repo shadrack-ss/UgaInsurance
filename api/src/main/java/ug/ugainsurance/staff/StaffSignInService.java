@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
  *   <li>the token comes from an issuer an insurer configured;</li>
  *   <li>the email is verified and in that insurer's domain; for Google Workspace the hosted-domain
  *       claim ({@code hd}) must match too, and any {@code hd} claim that is present must match;</li>
+ *   <li>where the insurer requires it, the token shows a second factor ({@code amr}, NFR-S-05);</li>
  *   <li>a staff_users row of that insurer has the provider's user ID ({@code sub}) and is not removed.</li>
  * </ol>
  * Anyone else gets a refusal code the dashboard shows as "No access yet".
@@ -35,6 +36,9 @@ public class StaffSignInService implements StaffSignIn {
 
     public static final String WRONG_DOMAIN = "wrong_domain";
     public static final String NO_ACCESS = "no_access";
+    public static final String SECOND_FACTOR = "second_factor_required";
+    /** amr values (RFC 8176) that mean more than a password was used. */
+    static final Set<String> SECOND_FACTORS = Set.of("mfa", "otp", "hwk", "swk", "sms", "fido", "face", "fpt");
 
     private final InsurerDirectory insurers;
     private final StaffUserRepository staff;
@@ -78,6 +82,13 @@ public class StaffSignInService implements StaffSignIn {
         boolean hdRequired = "google_workspace".equals(settings.provider());
         if ((hdRequired && hd == null) || (hd != null && !hd.equalsIgnoreCase(settings.domain()))) {
             return ActorAuthentication.refused(token, insurer.id(), WRONG_DOMAIN);
+        }
+
+        if (settings.requireSecondFactor()) {
+            List<String> amr = Optional.ofNullable(token.getClaimAsStringList("amr")).orElse(List.of());
+            if (amr.stream().noneMatch(SECOND_FACTORS::contains)) {
+                return ActorAuthentication.refused(token, insurer.id(), SECOND_FACTOR);
+            }
         }
 
         Optional<StaffUser> person = staff.findByInsurerIdAndIdpSubject(insurer.id(), token.getSubject())

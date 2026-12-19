@@ -14,15 +14,22 @@ public final class ContentViews {
     public record Person(UUID id, String name, String role) {
     }
 
+    /** activeFrom and reason apply only to a live product, whose changes go to compliance (FR-S-10). */
     public record ProductInput(String code, String name, String summary, String category, String businessClass,
-                               Integer claimNoticeDays, List<String> paymentFrequencies) {
+                               Integer claimNoticeDays, List<String> paymentFrequencies, OffsetDateTime activeFrom,
+                               String reason) {
+    }
+
+    public record PendingChange(UUID changeId, int version, String status, OffsetDateTime activeFrom,
+                                OffsetDateTime requestedAt, Map<String, Object> proposed) {
     }
 
     public record VersionRef(UUID id, int versionNo, String status, OffsetDateTime publishedAt, OffsetDateTime submittedAt) {
     }
 
     public record ProductRow(UUID id, String code, String name, String summary, String category, String businessClass,
-                             List<String> paymentFrequencies, VersionRef live, VersionRef open) {
+                             Integer claimNoticeDays, List<String> paymentFrequencies, VersionRef live, VersionRef open,
+                             PendingChange pendingChange) {
     }
 
     public record CheckInput(String question, List<String> options, Integer correctIndex, String explanation) {

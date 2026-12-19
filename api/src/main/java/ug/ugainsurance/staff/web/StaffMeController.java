@@ -30,11 +30,13 @@ class StaffMeController {
     private final StaffUserRepository staff;
     private final HealthDataAccess health;
     private final AuditLog audit;
+    private final ug.ugainsurance.staff.SignInAlerts alerts;
 
-    StaffMeController(StaffUserRepository staff, HealthDataAccess health, AuditLog audit) {
+    StaffMeController(StaffUserRepository staff, HealthDataAccess health, AuditLog audit, ug.ugainsurance.staff.SignInAlerts alerts) {
         this.staff = staff;
         this.health = health;
         this.audit = audit;
+        this.alerts = alerts;
     }
 
     /**
@@ -47,6 +49,9 @@ class StaffMeController {
     StaffMe me() {
         ActorAuthentication auth = (ActorAuthentication) SecurityContextHolder.getContext().getAuthentication();
         if (auth.actor() == null || !"staff".equals(auth.actor().type())) {
+            if (auth.problem() != null && ug.ugainsurance.shared.tenant.InsurerContext.current().isPresent()) {
+                alerts.recordRefusal(auth);
+            }
             String code = auth.problem() == null ? "forbidden" : auth.problem();
             throw new ApiException(HttpStatus.FORBIDDEN, code, auth.problem() == null
                     ? "This is for insurer staff"
@@ -58,5 +63,14 @@ class StaffMeController {
         return new StaffMe(s.getId().toString(), s.getFirstName(), s.getMiddleName(), s.getSurname(), s.getEmail(),
                 s.getRole(), s.getApprovalLimitUgx(), healthAccess,
                 healthAccess ? List.of(HealthDataAccess.PERMISSION) : List.of());
+    }
+
+    /** Administrators: refused sign-ins in the last days (SDD 5.2.1 iv). */
+    @GetMapping("/security/refused-sign-ins")
+    @Operation(summary = "Recent refused staff sign-ins (administrators)")
+    List<ug.ugainsurance.staff.SignInAlerts.Refusal> refused(@org.springframework.web.bind.annotation.RequestParam(defaultValue = "7") int days) {
+        ActorAuthentication auth = (ActorAuthentication) SecurityContextHolder.getContext().getAuthentication();
+        ug.ugainsurance.shared.security.Roles.require(auth.actor(), ug.ugainsurance.shared.security.Roles.ADMINISTRATOR);
+        return alerts.recent(Math.min(Math.max(days, 1), 90));
     }
 }

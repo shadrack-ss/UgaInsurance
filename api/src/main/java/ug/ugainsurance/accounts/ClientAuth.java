@@ -56,10 +56,14 @@ public class ClientAuth {
     private final ClientTokens tokens;
     private final Consents consents;
     private final AuditLog audit;
+    private final SmsCodes codes;
     private final SecureRandom random = new SecureRandom();
 
+    static final java.util.Set<String> LANGUAGES = java.util.Set.of("en", "lg", "nyn", "sw");
+
     public ClientAuth(ClientRepository clients, ClientDeviceRepository devices, RefreshTokenRepository refreshTokens,
-            Secrets secrets, ClientTokens tokens, Consents consents, AuditLog audit) {
+            Secrets secrets, ClientTokens tokens, Consents consents, AuditLog audit, SmsCodes codes) {
+        this.codes = codes;
         this.clients = clients;
         this.devices = devices;
         this.refreshTokens = refreshTokens;
@@ -73,7 +77,12 @@ public class ClientAuth {
     @Transactional
     public Session register(String ticket, Names names, String language, String pin, Consents.Choices choices, Device device) {
         UUID insurer = InsurerContext.require();
-        String phone = tokens.readTicket(ticket, "register", insurer).phone();
+        ClientTokens.Ticket t = tokens.readTicket(ticket, "register", insurer);
+        String phone = t.phone();
+        if (language != null && !language.isBlank() && !LANGUAGES.contains(language)) {
+            throw ApiException.badRequest("invalid_language", "Choose English, Luganda, Runyankole or Swahili", "language");
+        }
+        codes.useTicket(t);
         if (clients.findByInsurerIdAndPhone(insurer, phone).isPresent()) {
             throw ApiException.conflict("phone_registered", "This number already has an account. Log in instead.");
         }
@@ -131,9 +140,11 @@ public class ClientAuth {
             if (newDeviceTicket == null || newDeviceTicket.isBlank()) {
                 throw ApiException.forbidden("new_device", "This phone is new to your account. Confirm it with an SMS code.");
             }
-            if (!tokens.readTicket(newDeviceTicket, "new_device", insurer).phone().equals(phone)) {
+            ClientTokens.Ticket t = tokens.readTicket(newDeviceTicket, "new_device", insurer);
+            if (!t.phone().equals(phone)) {
                 throw new ApiException(HttpStatus.UNAUTHORIZED, "ticket_invalid", "This step has expired. Ask for a new SMS code.", "ticket");
             }
+            codes.useTicket(t);
             trust(client, device);
         }
         return startSession(client, device);
@@ -143,8 +154,10 @@ public class ClientAuth {
     @Transactional
     public Session resetPin(String ticket, String pin, Device device) {
         UUID insurer = InsurerContext.require();
-        String phone = tokens.readTicket(ticket, "reset_pin", insurer).phone();
+        ClientTokens.Ticket t = tokens.readTicket(ticket, "reset_pin", insurer);
+        String phone = t.phone();
         checkPin(pin);
+        codes.useTicket(t);
         requireDevice(device);
         Client client = clients.findByInsurerIdAndPhone(insurer, phone).filter(c -> "active".equals(c.getStatus()))
                 .orElseThrow(() -> ApiException.notFound("no_account", "No account uses this number. Create one instead."));

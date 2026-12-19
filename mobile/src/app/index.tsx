@@ -19,6 +19,7 @@ export default function Welcome() {
   const [ready, setReady] = useState(false);
   const [language, setLanguage] = useState('en');
 
+  // A phone with an account always starts at the PIN screen (NFR-S-01)
   useEffect(() => {
     (async () => {
       if (await token()) return router.replace('/home');

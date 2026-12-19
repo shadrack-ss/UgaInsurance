@@ -56,6 +56,8 @@ class ClientAuthTests {
     @Autowired
     MockMvc mvc;
     final List<String> phones = new ArrayList<>();
+    /** Each test asks for codes from its own address, so the per-address limit does not leak between tests. */
+    final String ip = "10.9." + ThreadLocalRandom.current().nextInt(256) + "." + ThreadLocalRandom.current().nextInt(256);
 
     @AfterEach
     void cleanUp() {
@@ -67,6 +69,7 @@ class ClientAuthTests {
             jdbc.update("delete from clients where phone = ?", e164);
             jdbc.update("delete from otp_codes where phone = ?", e164);
         }
+        jdbc.update("delete from otp_codes where requested_ip = ?", ip);
     }
 
     // ---- sign-up ----
@@ -146,6 +149,47 @@ class ClientAuthTests {
         }
         ageCodes(phone);
         sendCode(phone, "register").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("too_many_codes"));
+    }
+
+    @Test
+    void aTicketWorksOnlyOnce() throws Exception {
+        String phone = newPhone();
+        register(phone, "2580", "device-a");
+        ageCodes(phone);
+        sendCode(phone, "reset_pin").andExpect(status().isAccepted());
+        String ticket = ticket(phone, "reset_pin", lastCode(phone));
+        postJson("/v1/auth/pin/reset", Map.of("ticket", ticket, "pin", "3691", "deviceId", "device-a")).andExpect(status().isOk());
+        postJson("/v1/auth/pin/reset", Map.of("ticket", ticket, "pin", "4702", "deviceId", "device-a"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("ticket_invalid"));
+    }
+
+    @Test
+    void aFailedStepLeavesTheTicketUsable() throws Exception {
+        String phone = newPhone();
+        sendCode(phone, "register").andExpect(status().isAccepted());
+        String ticket = ticket(phone, "register", lastCode(phone));
+        postJson("/v1/auth/register", registration(ticket, "1111", true)).andExpect(jsonPath("$.code").value("weak_pin"));
+        postJson("/v1/auth/register", registration(ticket, "2580", true)).andExpect(status().isCreated());
+        postJson("/v1/auth/register", registration(ticket, "2580", true)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void oneAddressCannotAskForCodesForManyNumbers() throws Exception {
+        for (int i = 0; i < SmsCodes.MAX_PER_IP_PER_HOUR; i++) {
+            sendCode(newPhone(), "register").andExpect(status().isAccepted());
+        }
+        sendCode(newPhone(), "register").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("too_many_codes"));
+        sendCodeFrom("10.8.0.1", newPhone(), "register").andExpect(status().isAccepted());
+        jdbc.update("delete from otp_codes where requested_ip = '10.8.0.1'");
+    }
+
+    @Test
+    void anUnknownLanguageIsRefused() throws Exception {
+        String phone = newPhone();
+        sendCode(phone, "register").andExpect(status().isAccepted());
+        Map<String, Object> body = registration(ticket(phone, "register", lastCode(phone)), "2580", true);
+        body.put("language", "fr");
+        postJson("/v1/auth/register", body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("language"));
     }
 
     @Test
@@ -281,7 +325,13 @@ class ClientAuthTests {
     }
 
     private ResultActions sendCode(String phone, String purpose) throws Exception {
-        return postJson("/v1/auth/otp", Map.of("phone", phone, "purpose", purpose));
+        return sendCodeFrom(ip, phone, purpose);
+    }
+
+    private ResultActions sendCodeFrom(String address, String phone, String purpose) throws Exception {
+        return mvc.perform(post("/v1/auth/otp").contentType(MediaType.APPLICATION_JSON)
+                .with(r -> { r.setRemoteAddr(address); return r; })
+                .content(json.writeValueAsString(Map.of("phone", phone, "purpose", purpose))));
     }
 
     private ResultActions verify(String phone, String purpose, String code) throws Exception {

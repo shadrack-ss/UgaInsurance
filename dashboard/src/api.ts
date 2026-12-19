@@ -35,9 +35,15 @@ export type Person = { id: string; name: string; role: string }
 
 export type VersionRef = { id: string; versionNo: number; status: string; publishedAt: string | null; submittedAt: string | null }
 
+export type PendingChange = {
+  changeId: string; version: number; status: string; activeFrom: string | null; requestedAt: string
+  proposed: Record<string, unknown>
+}
+
 export type ProductRow = {
   id: string; code: string; name: string; summary: string | null; category: string; businessClass: string
-  paymentFrequencies: string[]; live: VersionRef | null; open: VersionRef | null
+  claimNoticeDays: number; paymentFrequencies: string[]; live: VersionRef | null; open: VersionRef | null
+  pendingChange: PendingChange | null
 }
 
 export type Point = { tone: string; label: string; text: string }
@@ -69,7 +75,7 @@ export type Version = {
 }
 
 export type ApprovalRow = {
-  id: string; action: string; title: string; reason: string; why: string
+  id: string; action: string; title: string; detail: string | null; reason: string; why: string
   askedBy: { name: string; role: string } | null; requestedAt: string; amountUgx: number | null
   status: string; decidedBy: { name: string; role: string } | null; decisionReason: string | null; decidedAt: string | null
 }

@@ -161,6 +161,29 @@ class SharedWebTests {
         assertThat(rows).isZero();
     }
 
+    @Test
+    void theRecordAndItsKeyCommitTogether() throws Exception {
+        jdbc.execute("create table if not exists test_idem_things (id uuid primary key, name text)");
+        try {
+            mvc.perform(post("/v1/test/write-then-fail").header("Idempotency-Key", "k-4")).andExpect(status().isInternalServerError());
+            mvc.perform(post("/v1/test/write-then-refuse").header("Idempotency-Key", "k-5")).andExpect(status().isUnprocessableContent());
+            mvc.perform(post("/v1/test/write").header("Idempotency-Key", "k-6")).andExpect(status().isCreated());
+            mvc.perform(post("/v1/test/write").header("Idempotency-Key", "k-6"))
+                    .andExpect(status().isCreated()).andExpect(header().string("Idempotency-Replayed", "true"));
+
+            // A server error keeps neither the record nor the key; a refusal keeps only its answer
+            assertThat(jdbc.queryForObject("select count(*) from test_idem_things", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select count(*) from idempotency_keys where owner_id = ? and key = 'k-4'",
+                    Integer.class, CLIENT_ID)).isZero();
+            assertThat(jdbc.queryForObject("select response_status from idempotency_keys where owner_id = ? and key = 'k-5'",
+                    Integer.class, CLIENT_ID)).isEqualTo(422);
+            mvc.perform(post("/v1/test/write-then-refuse").header("Idempotency-Key", "k-5"))
+                    .andExpect(status().isUnprocessableContent()).andExpect(header().string("Idempotency-Replayed", "true"));
+        } finally {
+            jdbc.execute("drop table test_idem_things");
+        }
+    }
+
     // ---- test-only wiring ----
 
     record ThingRequest(@NotBlank String name) {
@@ -181,6 +204,28 @@ class SharedWebTests {
         @PostMapping("/v1/test/fail")
         void fail() {
             throw ApiException.unprocessable("policy_inactive", "This policy is not active on the incident date", "incidentAt");
+        }
+
+        @org.springframework.beans.factory.annotation.Autowired
+        JdbcTemplate jdbc;
+
+        @PostMapping("/v1/test/write")
+        org.springframework.http.ResponseEntity<Map<String, Object>> write() {
+            UUID id = UUID.randomUUID();
+            jdbc.update("insert into test_idem_things (id, name) values (?, 'kept')", id);
+            return org.springframework.http.ResponseEntity.status(201).body(Map.of("id", id.toString()));
+        }
+
+        @PostMapping("/v1/test/write-then-fail")
+        void writeThenFail() {
+            jdbc.update("insert into test_idem_things (id, name) values (?, 'lost')", UUID.randomUUID());
+            throw new IllegalStateException("crashed after writing");
+        }
+
+        @PostMapping("/v1/test/write-then-refuse")
+        void writeThenRefuse() {
+            jdbc.update("insert into test_idem_things (id, name) values (?, 'refused')", UUID.randomUUID());
+            throw ApiException.unprocessable("refused", "Not allowed", null);
         }
 
         @PostMapping("/v1/claims/probe")

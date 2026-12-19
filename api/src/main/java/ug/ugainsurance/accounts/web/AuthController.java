@@ -54,8 +54,8 @@ class AuthController {
     @PostMapping("/otp")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "Send a 6-digit SMS code. purpose: register, new_device or reset_pin")
-    SmsCodes.Sent sendCode(@RequestBody CodeRequest body) {
-        return codes.send(body.phone(), body.purpose());
+    SmsCodes.Sent sendCode(@RequestBody CodeRequest body, jakarta.servlet.http.HttpServletRequest request) {
+        return codes.send(body.phone(), body.purpose(), request.getRemoteAddr());
     }
 
     @PostMapping("/otp/verify")

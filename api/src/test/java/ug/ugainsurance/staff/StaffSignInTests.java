@@ -58,6 +58,9 @@ class StaffSignInTests {
     @Autowired
     ClientTokens clientTokens;
 
+    @Autowired
+    ug.ugainsurance.configuration.InsurerDirectory insurers;
+
     @Test
     void theInsurersIssuerIsTrusted() {
         assertThat(signIn.trustedIssuers()).contains(ISSUER);
@@ -88,6 +91,23 @@ class StaffSignInTests {
     void aHostedDomainThatDoesNotMatchIsRefused() {
         assertThat(signIn.authenticate(token(UNDERWRITER, "underwriter@demo.ugainsurance.test", true, "other.co.ug")).problem())
                 .isEqualTo("wrong_domain");
+    }
+
+    @Test
+    @Transactional
+    void aSecondFactorIsRequiredWhereTheInsurerAsksForIt() {
+        jdbc.update("update insurers set settings = jsonb_set(settings, '{staffSignIn,requireSecondFactor}', 'true') where code = 'demo'");
+        insurers.evict("demo");
+        try {
+            Jwt passwordOnly = token(UNDERWRITER, "underwriter@demo.ugainsurance.test", true, null);
+            assertThat(signIn.authenticate(passwordOnly).problem()).isEqualTo("second_factor_required");
+            Jwt withOtp = Jwt.withTokenValue("t").header("alg", "RS256").issuer(ISSUER).subject(UNDERWRITER)
+                    .claim("email", "underwriter@demo.ugainsurance.test").claim("email_verified", true)
+                    .claim("amr", java.util.List.of("pwd", "otp")).build();
+            assertThat(signIn.authenticate(withOtp).problem()).isNull();
+        } finally {
+            insurers.evict("demo");
+        }
     }
 
     @Test
@@ -127,6 +147,19 @@ class StaffSignInTests {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("no_access"));
         mvc.perform(get("/v1/staff/anything").with(authentication(refused)))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("no_access"));
+    }
+
+    @Test
+    void refusedSignInsAreRecordedForAdministrators() throws Exception {
+        ActorAuthentication refused = signIn.authenticate(token(UUID.randomUUID().toString(), "stranger@gmail.com", true, null));
+        mvc.perform(get("/v1/staff/me").with(authentication(refused))).andExpect(status().isForbidden());
+        ActorAuthentication admin = signIn.authenticate(token(ADMINISTRATOR, "administrator@demo.ugainsurance.test", true, null));
+        mvc.perform(get("/v1/staff/security/refused-sign-ins").with(authentication(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reason").value("wrong_domain"))
+                .andExpect(jsonPath("$[0].account").value("st•••@gmail.com"));
+        ActorAuthentication underwriter = signIn.authenticate(token(UNDERWRITER, "underwriter@demo.ugainsurance.test", true, null));
+        mvc.perform(get("/v1/staff/security/refused-sign-ins").with(authentication(underwriter))).andExpect(status().isForbidden());
     }
 
     @Test

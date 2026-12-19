@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { api, ApiError } from '../../api';
 import { Body, Button, ErrorText, Note, PinPad, Screen, Title } from '../../components/ui';
@@ -7,7 +7,7 @@ import { pending } from '../../signup';
 
 /** Figma 37c · Forgot PIN: choose a new PIN. Saving it ends the sessions on other phones. */
 export default function ForgotPin() {
-  const { ticket } = useLocalSearchParams<{ ticket: string }>();
+  const ticket = pending.ticket;
   const [first, setFirst] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,7 @@ export default function ForgotPin() {
     setBusy(true);
     try {
       const session = await api.resetPin(ticket, pin, await deviceId(), platform);
+      pending.ticket = '';
       await disableFingerprint(); // the fingerprint held the old PIN
       await start(session, pending.phone);
       router.replace('/home');

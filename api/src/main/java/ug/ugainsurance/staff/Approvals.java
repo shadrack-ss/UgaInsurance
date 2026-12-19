@@ -45,8 +45,8 @@ public class Approvals {
     @Transactional
     public ApprovalRequest request(Actor requester, String action, String entity, UUID entityId, Long amountUgx, String reason) {
         handler(action);
-        if (reason == null || reason.isBlank()) {
-            throw ApiException.badRequest("reason_required", "Say why this is needed", "reason");
+        if (reason == null || reason.isBlank() || reason.length() > 2000) {
+            throw ApiException.badRequest("reason_required", "Say why this is needed (at most 2,000 characters)", "reason");
         }
         Approval a = new Approval();
         a.setInsurerId(InsurerContext.require());
@@ -77,7 +77,7 @@ public class Approvals {
 
     @Transactional
     public ApprovalRequest reject(UUID id, Actor approver, String reason) {
-        if (reason == null || reason.isBlank()) {
+        if (reason == null || reason.isBlank() || reason.length() > 2000) {
             throw ApiException.badRequest("reason_required", "Say why you are refusing, so the requester can fix it", "reason");
         }
         Approval a = pendingFor(id, approver);
@@ -105,10 +105,22 @@ public class Approvals {
                 .stream().map(Approvals::view).toList();
     }
 
+    /**
+     * Decided requests this person asked for or decided. Administrators and the claims manager,
+     * who search the audit log (SDD 5.2.2), see every decision.
+     */
     @Transactional(readOnly = true)
-    public List<ApprovalRequest> decidedSince(OffsetDateTime since) {
+    public List<ApprovalRequest> decidedSince(Actor actor, OffsetDateTime since) {
+        StaffUser me = staffUser(actor);
+        boolean all = java.util.Set.of("administrator", "claims_manager").contains(me.getRole());
         return approvals.findByInsurerIdAndStatusNotAndDecidedAtAfterOrderByDecidedAtDesc(InsurerContext.require(), "pending", since)
-                .stream().map(Approvals::view).toList();
+                .stream().filter(a -> all || a.getRequestedBy().getId().equals(me.getId())
+                        || (a.getApprovedBy() != null && a.getApprovedBy().getId().equals(me.getId())))
+                .map(Approvals::view).toList();
+    }
+
+    public String detail(ApprovalRequest request) {
+        return handler(request.action()).detail(request);
     }
 
     public String title(ApprovalRequest request) {
@@ -140,6 +152,9 @@ public class Approvals {
 
     private void decide(Approval a, Actor approver, String reason) {
         a.setApprovedBy(staffUser(approver));
+        if (reason != null && reason.length() > 2000) {
+            throw ApiException.badRequest("reason_too_long", "Keep the reason to 2,000 characters", "reason");
+        }
         a.setDecisionReason(reason == null || reason.isBlank() ? null : reason.trim());
         a.setDecidedAt(OffsetDateTime.now());
     }
