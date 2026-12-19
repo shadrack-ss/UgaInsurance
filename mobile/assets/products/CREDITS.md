@@ -8,6 +8,6 @@ insurer's own photos.
 |---|---|---|
 | `funeral.jpg` | A family laughing together outdoors, supplied by the project owner | Source and licence to be confirmed before launch |
 | `motor.jpg` | A woman smiling at the wheel of a car, supplied by the project owner | Source and licence to be confirmed before launch |
-| `personal_accident.jpg` | A patient in hospital with a doctor and a nurse, supplied by the project owner | Source and licence to be confirmed before launch |
+| `personal_accident.jpg` | A patient in a hospital bed talking with a doctor, supplied by the project owner | Source and licence to be confirmed before launch |
 
 `health.jpg` and `fire_property.jpg` are illustrations from the UgaInsurance Figma file.
