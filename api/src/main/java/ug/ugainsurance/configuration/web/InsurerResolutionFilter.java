@@ -91,7 +91,8 @@ public class InsurerResolutionFilter extends OncePerRequestFilter {
         if (p.startsWith("/v1/applications") || p.startsWith("/v1/payments") || p.startsWith("/v1/policies")) {
             return InsurerDirectory.Module.APPLY;
         }
-        if (p.startsWith("/v1/products") || p.startsWith("/v1/reading") || p.startsWith("/v1/versions")) {
+        if (p.startsWith("/v1/products") || p.startsWith("/v1/reading") || p.startsWith("/v1/versions")
+                || p.startsWith("/v1/glossary")) {
             return InsurerDirectory.Module.LEARN;
         }
         return null;

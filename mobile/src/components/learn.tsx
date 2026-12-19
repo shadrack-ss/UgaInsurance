@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Category, CATEGORY_NAMES, Point, Scores } from '../learn';
 import { colors, fonts, type } from '../theme';
+import { TermText } from './Glossary';
 import { Icon, IconName } from './Icon';
 
 export const tones = {
@@ -62,8 +63,8 @@ export function Points({ points }: { points: Point[] }) {
           <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
             <View style={[st.dot, { backgroundColor: tone.dot }]} />
             <View style={{ flex: 1, gap: 2 }}>
-              {!!p.label && <Text style={st.pointLabel}>{p.label}</Text>}
-              {!!p.text && <Text style={type.body}>{p.text}</Text>}
+              {!!p.label && <TermText style={st.pointLabel}>{p.label}</TermText>}
+              {!!p.text && <TermText style={type.body}>{p.text}</TermText>}
             </View>
           </View>
         );

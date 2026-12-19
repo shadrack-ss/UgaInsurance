@@ -29,10 +29,16 @@ export type CardT = {
   id: string; position: number; type: string; eyebrow: string | null; title: string; body: string; points: Point[];
   example: string | null; clauseRef: string | null; keyFact: boolean; critical: boolean; check: Check | null;
 };
+/** A glossary entry for a term the cards use (FR-L-08). */
+export type GlossaryEntry = {
+  term: string; aliases: string[]; definition: string; alsoCalled: string | null; example: string | null; cardPosition: number | null;
+};
+
 export type Version = {
   versionId: string; productId: string; productCode: string; category: Category; businessClass: string; title: string;
   summary: string | null; language: string; versionNo: number; status: string; publishedAt: string;
   currentVersionId: string | null; hasPolicyWording: boolean; threePoints: string[]; cards: CardT[];
+  glossary?: GlossaryEntry[];
 };
 export type Wording = { versionId: string; title: string; versionNo: number; text: string };
 

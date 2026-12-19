@@ -4,6 +4,7 @@ import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-nativ
 import { ApiError } from '../../../api';
 import { Icon } from '../../../components/Icon';
 import { Points, ScoreChips } from '../../../components/learn';
+import { GlossaryCard, TermText } from '../../../components/Glossary';
 import { QuickCheck } from '../../../components/QuickCheck';
 import { Button, Note, Screen } from '../../../components/ui';
 import { CardT, local, Local, recordTime, scores, sync, version, Version, viewCard } from '../../../learn';
@@ -118,19 +119,24 @@ export default function Reader() {
       </View>
       <ScoreChips s={sc} />
 
+      <GlossaryCard entries={v.glossary ?? []} productTitle={v.title} currentPosition={current.position} onGoToCard={(position) => {
+        const target = v.cards.find((c) => c.position === position);
+        if (target) goTo(target);
+      }}>
       <View style={s.card}>
         <Text style={s.eyebrow}>{current.eyebrow ?? TYPE_LABEL[current.type] ?? ''}</Text>
-        <Text style={type.subtitle} accessibilityRole="header">{current.title}</Text>
-        {!!current.body && <Text style={[type.body, { fontSize: 15, lineHeight: 22 }]}>{current.body}</Text>}
+        <TermText style={type.subtitle} header>{current.title}</TermText>
+        {!!current.body && <TermText style={[type.body, { fontSize: 15, lineHeight: 22 }]}>{current.body}</TermText>}
         {current.points.length > 0 && <Points points={current.points} />}
         {!!current.example && (
           <View style={s.example}>
             <Icon name="info" size={18} color={colors.primary} />
-            <Text style={[type.body, { flex: 1, fontSize: 13, lineHeight: 18 }]}>{current.example}</Text>
+            <TermText style={[type.body, { flex: 1, fontSize: 13, lineHeight: 18 }]}>{current.example}</TermText>
           </View>
         )}
         {!!current.clauseRef && <Text style={type.small}>From the policy: {current.clauseRef}</Text>}
       </View>
+      </GlossaryCard>
     </Screen>
   );
 }

@@ -129,8 +129,8 @@ begin
             '[]', 'Section 4', true, false);
 
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
-    values (ins, v, 6, 'excess', 'Excess',
-            'There is no excess on this cover: the injured person is paid in full, up to the limits.',
+    values (ins, v, 6, 'excess', 'What you pay yourself on a claim',
+            'Some covers make you pay the first part of each claim yourself. This is called the excess. This cover has none: the injured person is paid in full, up to the limits.',
             '[]', 'Section 5', true, false);
 
     insert into cards (insurer_id, version_id, position, type, title, body, points, example, clause_ref, is_key_fact, critical)
@@ -221,8 +221,8 @@ begin
             '[]', 'Section 4', true, false);
 
     insert into cards (insurer_id, version_id, position, type, title, body, points, example, clause_ref, is_key_fact, critical)
-    values (ins, v, 6, 'excess', 'Excess',
-            'You pay the first UGX 50,000 of each medical bill. The insurer pays the rest, up to the limit.',
+    values (ins, v, 6, 'excess', 'What you pay yourself on a claim',
+            'You pay the first UGX 50,000 of each medical bill yourself. This is called the excess. The insurer pays the rest, up to the limit.',
             '[]', 'Example: a bill of UGX 300,000 means you pay UGX 50,000 and the insurer pays UGX 250,000.',
             'Section 5', true, true)
     returning id into c;
@@ -322,7 +322,9 @@ begin
     values (ins, c, 'Cover started 2 months ago. Is death from illness covered yet?', '["Yes", "No, only after 6 months"]', 1,
             'Illness is covered after a 6-month waiting period; accidents are covered from day one.');
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
-    values (ins, v, 6, 'excess', 'Excess', 'There is no excess: the full amount is paid.', '[]', 'Section 5', true, false);
+    values (ins, v, 6, 'excess', 'What you pay yourself on a claim',
+            'Some covers make you pay part of each claim yourself. This is called the excess. Funeral Cover has none: the full amount is paid.',
+            '[]', 'Section 5', true, false);
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 7, 'how_to_claim', 'How and when to claim',
             'A person you named claims within 90 days, from the app or a branch, with the death certificate.',
@@ -406,3 +408,41 @@ begin
     end if;
 end;
 $$;
+
+-- Glossary (FR-L-08): insurance terms in plain words, and what each means on a product.
+-- Definitions are reviewed like cards (NFR-U-01); demo text.
+insert into glossary_terms (insurer_id, language, term, aliases, definition, also_called, card_type)
+select i.id, 'en', g.term, g.aliases::jsonb, g.definition, g.also_called, g.card_type
+from insurers i
+cross join (values
+    ('excess', '["excesses"]', 'The part of each claim you pay yourself. The insurer pays the rest, up to your limit.', 'a deductible', 'excess'),
+    ('waiting period', '["waiting periods"]', 'Time after your cover starts when some things are not covered yet. Claims for them in that time are not paid.', null, 'waiting_period'),
+    ('sum insured', '[]', 'The most the insurer will pay under your policy.', 'the cover amount', 'limit'),
+    ('premium', '["premiums"]', 'What you pay for your cover, once a year or in instalments.', null, null),
+    ('beneficiary', '["beneficiaries"]', 'A person you name to receive the payout, with their share.', 'a nominee', null),
+    ('third party', '["third-party"]', 'Another person: not you and not the insurer, such as someone hurt in an accident you cause.', null, 'covered'),
+    ('lump sum', '[]', 'The whole amount paid at once, in one payment.', null, null),
+    ('policy wording', '[]', 'The full legal text of your policy. The cards summarise it; if they differ, the wording applies.', null, null),
+    ('Insurance Regulatory Authority', '["IRA"]', 'The government body that supervises insurers in Uganda. You can complain to it if the insurer does not resolve your complaint.', null, 'rights'),
+    ('Insurance Appeals Tribunal', '[]', 'An independent body that hears appeals against decisions of an insurer or the IRA.', null, 'rights')
+) as g (term, aliases, definition, also_called, card_type)
+where i.code = 'demo'
+on conflict (insurer_id, language, lower(term)) do nothing;
+
+insert into glossary_examples (insurer_id, term_id, product_id, example)
+select t.insurer_id, t.id, p.id, e.example
+from (values
+    ('excess', 'personal-accident', 'You pay the first UGX 50,000 of each medical bill. If the bill is UGX 300,000, the insurer pays UGX 250,000.'),
+    ('excess', 'motor-tp', 'This cover has no excess: the injured person is paid in full, up to the limits.'),
+    ('excess', 'funeral', 'Funeral Cover has no excess: the full amount is paid.'),
+    ('waiting period', 'funeral', 'Death from illness is covered only after 6 months. Accidents are covered from day one.'),
+    ('waiting period', 'personal-accident', 'There is no waiting period: accidents are covered from the day cover starts.'),
+    ('waiting period', 'motor-tp', 'There is no waiting period: cover starts on the date on your certificate.'),
+    ('sum insured', 'funeral', 'UGX 3,000,000 (illustrative), shared between the people you name.'),
+    ('beneficiary', 'funeral', 'You choose who receives the payout and how much each person gets. The shares total 100%.'),
+    ('beneficiary', 'personal-accident', 'The death benefit of UGX 10,000,000 goes to the people you name.')
+) as e (term, product, example)
+join glossary_terms t on lower(t.term) = lower(e.term) and t.language = 'en'
+join products p on p.code = e.product and p.insurer_id = t.insurer_id
+where t.insurer_id = (select id from insurers where code = 'demo')
+on conflict (term_id, product_id) do nothing;

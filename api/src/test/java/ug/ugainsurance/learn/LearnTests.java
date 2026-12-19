@@ -113,6 +113,28 @@ class LearnTests {
     }
 
     @Test
+    void termsInTheCardsComeWithTheirGlossaryEntries() throws Exception {
+        JsonNode glossary = content().get("glossary");
+        JsonNode excess = null;
+        java.util.Set<String> terms = new java.util.HashSet<>();
+        for (JsonNode g : glossary) {
+            terms.add(g.get("term").asString());
+            if ("excess".equals(g.get("term").asString())) {
+                excess = g;
+            }
+        }
+        assertThat(excess).isNotNull();
+        assertThat(excess.get("definition").asString()).contains("pay yourself");
+        assertThat(excess.get("example").asString()).contains("UGX 50,000");   // this product's own example
+        assertThat(excess.get("cardPosition").asInt()).isEqualTo(6);           // "More on card 6"
+        assertThat(excess.get("alsoCalled").asString()).isEqualTo("a deductible");
+        assertThat(terms).contains("Insurance Regulatory Authority").doesNotContain("lump sum");   // only terms the cards use
+
+        JsonNode all = read(mvc.perform(get("/v1/glossary").header("X-Insurer", "demo")).andExpect(status().isOk()));
+        assertThat(all.size()).isGreaterThanOrEqualTo(10);
+    }
+
+    @Test
     void aProductNotYetTranslatedShowsInEnglish() throws Exception {
         mvc.perform(get("/v1/products/" + productId + "/content?lang=lg").header("X-Insurer", "demo"))
                 .andExpect(status().isOk())

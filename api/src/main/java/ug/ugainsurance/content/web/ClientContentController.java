@@ -19,9 +19,11 @@ import ug.ugainsurance.content.PublishedContent.Wording;
 class ClientContentController {
 
     private final PublishedContent content;
+    private final ug.ugainsurance.content.Glossary glossary;
 
-    ClientContentController(PublishedContent content) {
+    ClientContentController(PublishedContent content, ug.ugainsurance.content.Glossary glossary) {
         this.content = content;
+        this.glossary = glossary;
     }
 
     @GetMapping("/v1/products")
@@ -41,6 +43,12 @@ class ClientContentController {
     @Operation(summary = "The published cards and checks, in the client's language or English (FR-L-02, NFR-L-01)")
     VersionContent productContent(@PathVariable UUID id, @RequestParam(required = false) String lang) {
         return content.productContent(id, lang);
+    }
+
+    @GetMapping("/v1/glossary")
+    @Operation(summary = "Every insurance term explained in plain words (FR-L-08)")
+    List<ug.ugainsurance.content.Glossary.Entry> glossary(@RequestParam(required = false) String lang) {
+        return glossary.all(PublishedContent.language(lang));
     }
 
     @GetMapping("/v1/versions/{versionId}")

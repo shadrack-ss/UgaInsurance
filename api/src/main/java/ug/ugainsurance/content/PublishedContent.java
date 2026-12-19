@@ -59,7 +59,8 @@ public class PublishedContent {
     public record VersionContent(UUID versionId, UUID productId, String productCode, String category,
                                  String businessClass, String title, String summary, String language, int versionNo,
                                  String status, OffsetDateTime publishedAt, UUID currentVersionId,
-                                 boolean hasPolicyWording, List<String> threePoints, List<ClientCard> cards) {
+                                 boolean hasPolicyWording, List<String> threePoints, List<ClientCard> cards,
+                                 List<Glossary.Entry> glossary) {
     }
 
     public record Wording(UUID versionId, String title, int versionNo, String text) {
@@ -75,13 +76,15 @@ public class PublishedContent {
     private final ContentVersionRepository versions;
     private final CardRepository cards;
     private final CheckRepository checks;
+    private final Glossary glossary;
 
     PublishedContent(ProductRepository products, ContentVersionRepository versions, CardRepository cards,
-                     CheckRepository checks) {
+                     CheckRepository checks, Glossary glossary) {
         this.products = products;
         this.versions = versions;
         this.cards = cards;
         this.checks = checks;
+        this.glossary = glossary;
     }
 
     /** Active products with something published, by category then title (FR-L-01). */
@@ -160,7 +163,7 @@ public class PublishedContent {
                 .collect(Collectors.toSet());
     }
 
-    static String language(String language) {
+    public static String language(String language) {
         if (language == null || language.isBlank()) {
             return FALLBACK_LANGUAGE;
         }
@@ -218,6 +221,7 @@ public class PublishedContent {
         return new VersionContent(v.getId(), p.getId(), p.getCode(), p.getCategory(), p.getBusinessClass(), v.getTitle(),
                 p.getSummary(), v.getLanguage(), v.getVersionNo(), v.getStatus(), v.getPublishedAt(), current,
                 v.getPolicyWording() != null && !v.getPolicyWording().isBlank(),
-                v.getThreePoints() == null ? List.of() : v.getThreePoints(), out);
+                v.getThreePoints() == null ? List.of() : v.getThreePoints(), out,
+                glossary.forCards(v.getLanguage(), p.getId(), out));
     }
 }

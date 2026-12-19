@@ -204,7 +204,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-L-05 | M | ≥ 3 checks; explanation after wrong answer | D3, D4 |
 | FR-L-06 | M | Clause refs; full wording before signing and in My policies | D4, D6 |
 | FR-L-07 | M | Rights cards | D4 |
-| FR-L-08 | S | Glossary on tap | Later |
+| FR-L-08 | S | Glossary on tap | ✅ D5+ (built early: users met "excess" without an explanation) |
 | FR-L-09 | S | Time per card against device ID | D4 |
 | FR-L-10 | C | Videos and images | Later |
 | FR-L-11 | S | Card parts a, b, c | Later |

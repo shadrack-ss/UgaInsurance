@@ -29,7 +29,8 @@ against the random ID.
 | FR-L-09 | Time per card against a random device ID, separate from the account | ✅ | `POST /v1/reading/events`; the phone uses its own random reading ID, never the login device ID; capped at 1 hour a card |
 | FR-L-12 | Contents screen: cards, which are read, which is next, progress | ✅ | Figma 58, with *about N min left* |
 | FR-L-13 | Finish screen: scores, three points, then Apply, Save my place, Ask a question | 🟡 | Figma 59. *Save my place* works. Without an account, Apply and Ask lead to sign-up. Signed in, they say plainly that applying opens on Day 5 and questions come later (FR-L-14) |
-| FR-L-08, FR-L-10, FR-L-11 | Glossary, images and video, card parts a/b/c | ⏳ Later | As planned. Products show a category banner in place of a picture |
+| FR-L-08 | Insurance terms in a card open their glossary entry when tapped | ✅ (added 19 Dec) | Terms used in a card are marked with a dotted underline; tapping opens the sheet (Figma "Overlay · Glossary: excess"): plain definition, what it means on this product, other name, link to the card that covers it. Entries travel with the version, so they work offline. `glossary_terms`, `glossary_examples` (V14); 10 seed terms. Editing the glossary on the dashboard comes with Setup (Day 9) |
+| FR-L-10, FR-L-11 | Images and video, card parts a/b/c | ⏳ Later | As planned. Products show a category banner in place of a picture |
 
 ## Non-functional and design rules
 
