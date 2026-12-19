@@ -115,7 +115,7 @@ On the dashboard, sign in as `underwriter` → **Applications** → *Review*: is
 information (the waiting clock pauses), or propose a decline, which `underwriter2` must agree to
 in **Approvals** before the client is told. `underwriter` holds the health-data permission;
 `underwriter2` does not, so health answers stay hidden from them. The seed adds Funeral Cover
-(illustrative figures) and proposal forms for all three products. Uploaded files are kept in
+(demo figures, not an offer) and proposal forms for all three products. Uploaded files are kept in
 `~/.ugainsurance/files` in development. See [the Day 5 check](docs/AUDIT_DAY_5.md).
 
 ## API conventions

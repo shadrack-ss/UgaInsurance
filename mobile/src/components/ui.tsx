@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { ReactNode, useRef } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput,
+  ActivityIndicator, Image, ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput,
   View, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,13 +9,31 @@ import { colors, fonts, type } from '../theme';
 import { Icon, IconName } from './Icon';
 
 /** A full phone screen: optional app bar with back arrow, scrolling content, actions pinned at the bottom. */
-export function Screen({ title, back = true, children, actions, onBack, center }: {
+export function Screen({ title, back = true, children, actions, onBack, center, background }: {
   title?: string; back?: boolean; children: ReactNode; actions?: ReactNode; onBack?: () => void;
   /** Centre short content up and down, e.g. the welcome screen. */
   center?: boolean;
+  /** A picture behind the whole screen, e.g. the language page. */
+  background?: ImageSourcePropType;
+}) {
+  if (background) {
+    return (
+      <View style={s.screen}>
+        <Image source={background} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover"
+          accessibilityIgnoresInvertColors />
+        <ScreenBody title={title} back={back} actions={actions} onBack={onBack} center={center} transparent>{children}</ScreenBody>
+      </View>
+    );
+  }
+  return <ScreenBody title={title} back={back} actions={actions} onBack={onBack} center={center}>{children}</ScreenBody>;
+}
+
+function ScreenBody({ title, back = true, children, actions, onBack, center, transparent }: {
+  title?: string; back?: boolean; children: ReactNode; actions?: ReactNode; onBack?: () => void; center?: boolean;
+  transparent?: boolean;
 }) {
   return (
-    <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
+    <SafeAreaView style={[s.screen, transparent && { backgroundColor: 'transparent' }]} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {title !== undefined && (
           <View style={s.appBar}>

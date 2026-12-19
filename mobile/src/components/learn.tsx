@@ -1,7 +1,8 @@
 import { router, usePathname } from 'expo-router';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { Category, CATEGORY_NAMES, Point, Scores } from '../learn';
 import { colors, fonts, type } from '../theme';
 import { TermText } from './Glossary';
@@ -40,8 +41,28 @@ const CATEGORY_ICON: Record<Category, IconName> = {
   funeral: 'people', agriculture: 'leaf', micro: 'shield',
 };
 
-/** Stands in for the product picture until products carry images (FR-L-10, Could). */
+/**
+ * A picture for each kind of cover, bundled with the app until products carry their own images
+ * (FR-L-10, Could). Funeral, Motor and Personal accident are photos; Health and Property
+ * are illustrations from the Figma file. Credits: assets/products/CREDITS.md.
+ */
+export const CATEGORY_PICTURE: Partial<Record<Category, ImageSourcePropType>> = {
+  funeral: require('../../assets/products/funeral.jpg'),
+  motor: require('../../assets/products/motor.jpg'),
+  personal_accident: require('../../assets/products/personal_accident.jpg'),
+  health: require('../../assets/products/health.jpg'),
+  fire_property: require('../../assets/products/fire_property.jpg'),
+};
+
+/** The product picture, or an icon on a soft panel for a kind of cover without one. */
 export function CategoryBanner({ category, height = 120, rounded = false }: { category: Category; height?: number; rounded?: boolean }) {
+  const picture = CATEGORY_PICTURE[category];
+  if (picture) {
+    return (
+      <Image source={picture} resizeMode="cover" accessibilityIgnoresInvertColors
+        style={[{ width: '100%', height }, rounded && { borderRadius: 16 }]} />
+    );
+  }
   return (
     <View style={[st.banner, { height }, rounded && { borderRadius: 16 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={st.bannerCircle}><Icon name={CATEGORY_ICON[category] ?? 'shield'} size={36} color={colors.primary} /></View>
@@ -85,6 +106,7 @@ export function TabScreen({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
       <View style={{ flex: 1 }}>{children}</View>
       <View style={st.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {

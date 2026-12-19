@@ -255,10 +255,10 @@ end;
 $$;
 
 -- Funeral Cover: the made-up product of the Figma beneficiary screens (SRS 1.6). Its cover amount,
--- premium, payout time, exclusion and questions are placeholders, marked illustrative.
+-- premium, payout time, exclusion and questions are placeholders (demo figures, not an offer).
 insert into products (insurer_id, code, name, summary, category, business_class, claim_notice_days, payment_frequencies,
                       beneficiaries)
-select i.id, 'funeral', 'Funeral Cover (illustrative)', 'A lump sum for a funeral. Figures are illustrative.', 'funeral', 'life', 90,
+select i.id, 'funeral', 'Funeral Cover', 'A lump sum for a funeral, paid to the people you name.', 'funeral', 'life', 90,
        '[{"frequency": "monthly", "enabled": true, "loading_pct": 5}, {"frequency": "yearly", "enabled": true}]'::jsonb, 'required'
 from insurers i where i.code = 'demo'
 on conflict (insurer_id, code) do nothing;
@@ -286,19 +286,19 @@ begin
 
     insert into content_versions (insurer_id, product_id, language, version_no, title, policy_wording, three_points,
                                   status, created_by)
-    values (ins, prod, 'en', 1, 'Funeral Cover (illustrative)',
-            'Demo wording for development only. All figures are illustrative and are not an offer.',
+    values (ins, prod, 'en', 1, 'Funeral Cover',
+            'Demo wording for development only. Replace it with the insurer''s approved policy wording.',
             '["Illness is covered after 6 months; accidents from day one", "The people you name share the payout", "Claim within 90 days with the death certificate"]',
             'draft', editor)
     returning id into v;
 
     insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, clause_ref, is_key_fact, critical)
-    values (ins, v, 1, 'general', 'FUNERAL COVER · ILLUSTRATIVE', 'What this cover is',
-            'A lump sum paid to the people you name, to pay for a funeral. The figures here are illustrative.',
+    values (ins, v, 1, 'general', 'FUNERAL COVER', 'What this cover is',
+            'A lump sum paid to the people you name, to pay for a funeral.',
             '[]', null, true, false);
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 2, 'covered', 'What is covered', '',
-            '[{"tone": "covered", "label": "Your death", "text": "UGX 3,000,000 to the people you name (illustrative)"},
+            '[{"tone": "covered", "label": "Your death", "text": "UGX 3,000,000 to the people you name"},
               {"tone": "covered", "label": "Any cause", "text": "Illness after the waiting period, accidents from day one"}]',
             'Section 1', true, true)
     returning id into c;
@@ -311,7 +311,7 @@ begin
               {"tone": "not_covered", "label": "False answers", "text": "Cover can be cancelled if answers were not true"}]',
             'Section 2', true, false);
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
-    values (ins, v, 4, 'limit', 'The most it pays', 'One payout of UGX 3,000,000 (illustrative), shared between the people you name.',
+    values (ins, v, 4, 'limit', 'The most it pays', 'One payout of UGX 3,000,000, shared between the people you name.',
             '[]', 'Section 3', true, false);
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 5, 'waiting_period', 'When cover starts',
@@ -402,7 +402,7 @@ begin
             (ins, fun, 2, 'district', 'District', 'select', true,
              '["Kampala", "Wakiso", "Mukono", "Mbarara", "Gulu", "Jinja", "Mbale", "Other"]', false, null, false, null),
             (ins, fun, 3, 'serious_illness', 'Have you been treated for a serious illness in the last 2 years?', 'boolean', true, null, true,
-             'Why we ask: it decides when illness is covered. (Illustrative question.)', true, null),
+             'Why we ask: it decides when illness is covered.', true, null),
             (ins, fun, 4, 'illness_detail', 'If yes, which illness and when?', 'text', false, null, false, null, true, null),
             (ins, fun, 5, 'id_document', 'National ID, front and back', 'document', true, null, false, null, false, null);
     end if;
@@ -438,7 +438,7 @@ from (values
     ('waiting period', 'funeral', 'Death from illness is covered only after 6 months. Accidents are covered from day one.'),
     ('waiting period', 'personal-accident', 'There is no waiting period: accidents are covered from the day cover starts.'),
     ('waiting period', 'motor-tp', 'There is no waiting period: cover starts on the date on your certificate.'),
-    ('sum insured', 'funeral', 'UGX 3,000,000 (illustrative), shared between the people you name.'),
+    ('sum insured', 'funeral', 'UGX 3,000,000, shared between the people you name.'),
     ('beneficiary', 'funeral', 'You choose who receives the payout and how much each person gets. The shares total 100%.'),
     ('beneficiary', 'personal-accident', 'The death benefit of UGX 10,000,000 goes to the people you name.')
 ) as e (term, product, example)
@@ -446,3 +446,59 @@ join glossary_terms t on lower(t.term) = lower(e.term) and t.language = 'en'
 join products p on p.code = e.product and p.insurer_id = t.insurer_id
 where t.insurer_id = (select id from insurers where code = 'demo')
 on conflict (term_id, product_id) do nothing;
+
+-- Dev databases seeded before 19 Dec 2026 labelled Funeral Cover "illustrative". Its published
+-- version can never be edited, so publish a clean version 2 and retire version 1 (dev data only).
+update products set name = 'Funeral Cover', summary = 'A lump sum for a funeral, paid to the people you name.'
+where code = 'funeral' and name like '%(illustrative)%';
+update proposal_fields set why_asked = 'Why we ask: it decides when illness is covered.'
+where why_asked like '%(Illustrative question.)%';
+update glossary_examples set example = replace(example, ' (illustrative)', '') where example like '%(illustrative)%';
+
+do $$
+declare
+    ins uuid;
+    prod uuid;
+    old uuid;
+    v uuid;
+    nc uuid;
+    editor uuid;
+    approver uuid;
+    c record;
+begin
+    select id into ins from insurers where code = 'demo';
+    select id into prod from products where insurer_id = ins and code = 'funeral';
+    select id into old from content_versions
+    where product_id = prod and status = 'published' and title like '%(illustrative)%';
+    if old is null then
+        return;
+    end if;
+    select id into editor from staff_users where email = 'content.editor@demo.ugainsurance.test';
+    select id into approver from staff_users where email = 'compliance.officer@demo.ugainsurance.test';
+
+    insert into content_versions (insurer_id, product_id, language, version_no, title, policy_wording, three_points,
+                                  status, created_by)
+    select insurer_id, product_id, language,
+           (select max(version_no) + 1 from content_versions where product_id = prod and language = 'en'),
+           'Funeral Cover', 'Demo wording for development only. Replace it with the insurer''s approved policy wording.',
+           three_points, 'draft', editor
+    from content_versions where id = old
+    returning id into v;
+
+    for c in select * from cards where version_id = old order by position loop
+        insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, example, clause_ref,
+                           is_key_fact, critical)
+        values (c.insurer_id, v, c.position, c.type, replace(c.eyebrow, ' · ILLUSTRATIVE', ''), c.title,
+                replace(replace(c.body, ' The figures here are illustrative.', ''), ' (illustrative)', ''),
+                replace(c.points::text, ' (illustrative)', '')::jsonb, c.example, c.clause_ref, c.is_key_fact, c.critical)
+        returning id into nc;
+        insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+        select insurer_id, nc, question, options, correct_index, explanation from checks where card_id = c.id;
+    end loop;
+
+    update content_versions set status = 'retired', retired_at = now() where id = old;
+    update content_versions set status = 'in_review', submitted_by = editor, submitted_at = now() where id = v;
+    update content_versions set status = 'published', approved_by = approver, approved_at = now(), published_at = now()
+    where id = v;
+end;
+$$;
