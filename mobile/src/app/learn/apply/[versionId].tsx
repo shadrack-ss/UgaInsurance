@@ -38,7 +38,7 @@ export default function ApplyNext() {
   if (signedIn === false) {
     return (
       <Screen title={asking ? 'Ask a question' : 'Apply'} actions={<>
-        <Button label="Create an account" onPress={() => router.push('/')} />
+        <Button label="Create an account" onPress={() => router.push('/signup/phone')} />
         <Button label="I have an account: log in" variant="secondary" onPress={() => router.push('/login')} />
       </>}>
         <Title>First, create your account</Title>

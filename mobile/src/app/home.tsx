@@ -66,7 +66,7 @@ export default function Home() {
         {anonymous && (
           <View style={{ gap: 12 }}>
             <Body>You are reading without an account. Create one to apply for cover and keep your place on any phone.</Body>
-            <Button label="Create an account" onPress={() => router.push('/')} />
+            <Button label="Create an account" onPress={() => router.push('/signup/phone')} />
             <Button label="Log in" variant="secondary" onPress={() => router.push('/login')} />
           </View>
         )}

@@ -78,7 +78,7 @@ export default function Products() {
     <TabScreen>
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.greeting}>{greeting(me?.firstName)}</Text>
-        <Text style={type.title} accessibilityRole="header">Understand your cover before you buy</Text>
+        <Text style={type.title} accessibilityRole="header">Understand your cover</Text>
 
         {offline && (
           <View style={s.offline} accessibilityLiveRegion="polite">
@@ -150,7 +150,7 @@ export default function Products() {
             <Text style={type.label}>Reading without an account</Text>
             <Text style={type.small}>Your place is kept on this phone. Create an account to keep it on any phone and to apply.</Text>
             <View style={{ flexDirection: 'row', gap: 16 }}>
-              <Pressable onPress={() => router.push('/')} accessibilityRole="link"><Text style={type.link}>Create an account</Text></Pressable>
+              <Pressable onPress={() => router.push('/signup/phone')} accessibilityRole="link"><Text style={type.link}>Create an account</Text></Pressable>
               <Pressable onPress={() => router.push('/login')} accessibilityRole="link"><Text style={type.link}>Log in</Text></Pressable>
             </View>
           </View>

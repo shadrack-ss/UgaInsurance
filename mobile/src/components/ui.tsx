@@ -9,8 +9,10 @@ import { colors, fonts, type } from '../theme';
 import { Icon, IconName } from './Icon';
 
 /** A full phone screen: optional app bar with back arrow, scrolling content, actions pinned at the bottom. */
-export function Screen({ title, back = true, children, actions, onBack }: {
+export function Screen({ title, back = true, children, actions, onBack, center }: {
   title?: string; back?: boolean; children: ReactNode; actions?: ReactNode; onBack?: () => void;
+  /** Centre short content up and down, e.g. the welcome screen. */
+  center?: boolean;
 }) {
   return (
     <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
@@ -26,7 +28,7 @@ export function Screen({ title, back = true, children, actions, onBack }: {
             <Text style={s.appBarTitle} accessibilityRole="header">{title}</Text>
           </View>
         )}
-        <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        <ScrollView contentContainerStyle={[s.content, center && { flexGrow: 1, justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         {actions && <View style={s.actions}>{actions}</View>}
       </KeyboardAvoidingView>
     </SafeAreaView>

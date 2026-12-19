@@ -300,6 +300,11 @@ export async function language(): Promise<string> {
   return (await AsyncStorage.getItem('app.language')) ?? 'en';
 }
 
+/** Whether the welcome screen's language choice was made on this phone. */
+export async function languageChosen(): Promise<boolean> {
+  return (await AsyncStorage.getItem('app.language')) !== null;
+}
+
 export async function setLanguage(lang: string): Promise<void> {
   await AsyncStorage.setItem('app.language', lang);
 }

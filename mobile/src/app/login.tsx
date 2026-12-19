@@ -73,7 +73,7 @@ export default function LogIn() {
       <Screen title="Log in" actions={<Button label="Continue" onPress={() => setPhoneSet(true)} disabled={phone.replace(/\D/g, '').length < 9} />}>
         <Text style={type.title} accessibilityRole="header">Log in with your phone number</Text>
         <Field label="Phone number" prefix="+256" value={phone} onChange={setPhone} keyboard="phone-pad" placeholder="772 123 456" autoFocus autoComplete="tel" />
-        <TextLink label="New here? Create an account" onPress={() => router.replace('/')} />
+        <TextLink label="New here? Create an account" onPress={() => router.replace('/signup/phone')} />
       </Screen>
     );
   }
