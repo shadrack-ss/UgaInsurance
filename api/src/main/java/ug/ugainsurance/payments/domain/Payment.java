@@ -74,6 +74,9 @@ public class Payment {
     @Column(name = "last_checked_at")
     private OffsetDateTime lastCheckedAt;
 
+    @Column(name = "callback_at")
+    private OffsetDateTime callbackAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -232,5 +235,13 @@ public class Payment {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public OffsetDateTime getCallbackAt() {
+        return callbackAt;
+    }
+
+    public void setCallbackAt(OffsetDateTime callbackAt) {
+        this.callbackAt = callbackAt;
     }
 }

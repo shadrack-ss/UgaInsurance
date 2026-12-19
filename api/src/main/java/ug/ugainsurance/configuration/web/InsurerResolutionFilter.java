@@ -46,6 +46,10 @@ public class InsurerResolutionFilter extends OncePerRequestFilter {
         if (path.startsWith("/v1/files/") && path.endsWith("/content")) {
             return true;
         }
+        // A provider callback names our payment reference, which carries the insurer
+        if (path.startsWith("/v1/hooks/")) {
+            return true;
+        }
         return !path.startsWith("/v1/");
     }
 

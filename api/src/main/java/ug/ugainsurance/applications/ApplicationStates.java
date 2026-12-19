@@ -44,7 +44,8 @@ class ApplicationStates {
             Map.entry(DECLINE_AWAITING, Set.of(DECLINED, SUBMITTED, WITHDRAWN)),
             // A changed offer is a new quote; the old one is kept and marked superseded (FR-P-06)
             Map.entry(QUOTED, Set.of(QUOTED, CONFIRMED, EXPIRED, WITHDRAWN)),
-            Map.entry(CONFIRMED, Set.of(SIGNED, WITHDRAWN)),
+            // A confirmed quote that passes its date unsigned expires too
+            Map.entry(CONFIRMED, Set.of(SIGNED, EXPIRED, WITHDRAWN)),
             Map.entry(SIGNED, Set.of(ACTIVE)),
             Map.entry(DECLINED, Set.of()),
             Map.entry(EXPIRED, Set.of()),

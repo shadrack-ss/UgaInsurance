@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, token?: string, headers?: Record<string, string>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -22,6 +22,7 @@ export async function call<T>(method: string, path: string, body?: unknown, toke
         'Content-Type': 'application/json',
         'X-Insurer': INSURER,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

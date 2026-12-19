@@ -62,6 +62,9 @@ public class SigningRecord {
     @Column(name = "signed_at")
     private OffsetDateTime signedAt;
 
+    @Column(name = "summary_hash", nullable = false, length = Integer.MAX_VALUE)
+    private String summaryHash;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -176,5 +179,13 @@ public class SigningRecord {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getSummaryHash() {
+        return summaryHash;
+    }
+
+    public void setSummaryHash(String summaryHash) {
+        this.summaryHash = summaryHash;
     }
 }

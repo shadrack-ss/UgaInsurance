@@ -67,3 +67,6 @@ ugainsurance:
     file-link-secret: ${FILE_LINK_SECRET:}
   files:
     dir: ${FILES_DIR:}
+  payments:
+    # Shared with the mobile money provider: callbacks are signed with it (HMAC-SHA256). Required.
+    callback-secret: ${MOMO_CALLBACK_SECRET:}

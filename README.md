@@ -86,6 +86,8 @@ client tokens, 32+ bytes) and `PIN_PEPPER` (mixed into PIN and code hashes, kept
 From Day 5 it also needs `FIELD_KEY` and `HEALTH_KEY` (32 random bytes each in Base64, `openssl rand -base64 32`;
 National ID numbers and health answers are encrypted with them, health with its own key), `FILE_LINK_SECRET`
 (signs the 15-minute file links) and `FILES_DIR` (where uploads are kept until object storage is chosen).
+From Day 6 it also needs `MOMO_CALLBACK_SECRET` (shared with the mobile money provider; every payment
+callback must carry an HMAC-SHA256 signature made with it).
 
 ## Content (Day 3)
 
@@ -117,6 +119,22 @@ in **Approvals** before the client is told. `underwriter` holds the health-data 
 `underwriter2` does not, so health answers stay hidden from them. The seed adds Funeral Cover
 (demo figures, not an offer) and proposal forms for all three products. Uploaded files are kept in
 `~/.ugainsurance/files` in development. See [the Day 5 check](docs/AUDIT_DAY_5.md).
+
+## Sign and pay (Day 6)
+
+When a quote is ready, open the application on the phone → **Review and sign**. The one-screen
+summary shows what is covered and not covered, who receives the payout and the premium for each
+way to pay. Tick that you have read it and tap **Confirm and sign with SMS code**: the code goes to
+your registered number (in development, read it at `GET /dev/sms/outbox`). It works for 5 minutes
+and only for that summary; three wrong codes lock signing for 30 minutes. Signing creates the
+policy, *Waiting for the first payment*.
+
+Then pay with MTN MoMo or Airtel Money. Mobile money is mocked: in development the pay screen
+shows a **Test prompt** where you approve, decline or say there is no balance, as the payer would
+on their phone. The answer comes back as a signed callback (`POST /v1/hooks/mobile-money/{provider}`),
+checked like a real one. Approving starts cover, sets out the instalments and sends the receipt
+number by SMS. A prompt nobody answers is marked *No answer yet* after 10 minutes, and the
+reconciliation job keeps checking it for 24 hours. See [the Day 6 check](docs/AUDIT_DAY_6.md).
 
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).

@@ -83,12 +83,17 @@ class ApplicationParts {
     @SuppressWarnings("unchecked")
     private Quote quote(ug.ugainsurance.applications.domain.Quote q) {
         StaffDirectory.Person by = staff.find(q.getIssuedById()).orElse(null);
-        List<FrequencyOption> options = q.getFrequencyOptions().stream().map(m -> new FrequencyOption(
-                String.valueOf(m.get("frequency")), ((Number) m.get("instalment_ugx")).longValue(),
-                ((Number) m.get("payments")).intValue(), ((Number) m.get("total_ugx")).longValue())).toList();
+        List<FrequencyOption> options = options(q);
         return new Quote(q.getId(), q.getPremiumUgx(), q.getSumInsuredUgx(), q.getExcessUgx(), q.getInsuredSummary(),
                 (Map<String, Object>) (Map<String, ?>) q.getTerms(), options, q.getCoverStart(), q.getValidUntil(),
                 by == null ? null : by.name(), by == null ? null : by.role(), q.getStatus(), q.getCreatedAt());
+    }
+
+    /** The ways to pay a quote offers, as stored when it was issued. */
+    static List<FrequencyOption> options(ug.ugainsurance.applications.domain.Quote q) {
+        return q.getFrequencyOptions().stream().map(m -> new FrequencyOption(
+                String.valueOf(m.get("frequency")), ((Number) m.get("instalment_ugx")).longValue(),
+                ((Number) m.get("payments")).intValue(), ((Number) m.get("total_ugx")).longValue())).toList();
     }
 
     /** One instalment per allowed frequency, with the product's loading (FR-P-04, FR-M-05). */

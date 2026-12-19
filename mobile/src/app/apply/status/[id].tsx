@@ -65,8 +65,12 @@ export default function ApplicationStatus() {
 
   return (
     <Screen title={q && app.status === 'quoted' ? 'Your quote' : 'Your application'} onBack={() => router.replace('/policies')}
-      actions={app.status === 'quoted' ? (
-        <Button label="Review and sign" onPress={() => router.push(`/learn/apply/${app.contentVersionId}?sign=1`)} />
+      actions={app.status === 'quoted' || app.status === 'confirmed' ? (
+        <Button label={app.status === 'confirmed' ? 'Continue signing' : 'Review and sign'} onPress={() => router.push(`/apply/sign/${app.id}`)} />
+      ) : app.status === 'signed' ? (
+        <Button label="Pay to start cover" onPress={() => router.push(`/apply/sign/${app.id}`)} />
+      ) : app.status === 'active' ? (
+        <Button label="View my policy" onPress={() => router.push(`/apply/sign/${app.id}`)} />
       ) : app.status === 'info_requested' ? (
         <Button label="Send to the insurer" onPress={sendReply} busy={busy} disabled={!reply.trim() && sinceRequest.length === 0} />
       ) : (
@@ -185,7 +189,7 @@ export default function ApplicationStatus() {
 
       {app.status === 'withdrawn' && <Note icon="info">You withdrew this application.</Note>}
       {error && <Note tone="error" icon="info">{error}</Note>}
-      {['submitted', 'info_requested', 'quoted'].includes(app.status) && (
+      {['submitted', 'info_requested', 'quoted', 'confirmed'].includes(app.status) && (
         <TextLink label="Withdraw this application" onPress={async () => setApp(await apply.withdraw(app.id))} />
       )}
     </Screen>

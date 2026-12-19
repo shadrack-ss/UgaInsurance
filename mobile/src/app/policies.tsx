@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { apply, ApplicationRow, longDate } from '../apply';
+import { apply, ApplicationRow, longDate, ugx } from '../apply';
+import { pay, PolicyRow } from '../pay';
 import { Icon } from '../components/Icon';
 import { TabScreen } from '../components/learn';
-import { Body, Button, Note, Title } from '../components/ui';
+import { Body, Button, Title } from '../components/ui';
 import { token } from '../session';
 import { colors, fonts, type } from '../theme';
 
@@ -15,15 +16,20 @@ const STAGE_TONE: Record<string, { bg: string; fg: string }> = {
   Declined: { bg: colors.dangerSoft, fg: colors.danger },
 };
 
-/** My policies (Figma 18, 18a draft, 18b under review, 18e none yet). Policies themselves come on Day 6. */
+/** My policies (Figma 18, 18a draft, 18b under review, 18e none yet): policies first, then applications still in progress. */
 export default function Policies() {
   const [rows, setRows] = useState<ApplicationRow[] | null>(null);
+  const [policies, setPolicies] = useState<PolicyRow[]>([]);
   const [signedIn, setSignedIn] = useState(true);
 
   useFocusEffect(useCallback(() => {
     token().then(async (t) => {
       setSignedIn(!!t);
-      if (t) setRows(await apply.mine().catch(() => []));
+      if (!t) return;
+      const [apps, pols] = await Promise.all([apply.mine().catch(() => []), pay.policies().catch(() => [])]);
+      // A signed application is now a policy: show it once, as the policy
+      setRows(apps.filter((a) => !['signed', 'active'].includes(a.status)));
+      setPolicies(pols);
     });
   }, []));
 
@@ -37,7 +43,26 @@ export default function Policies() {
             <Button label="Log in" onPress={() => router.push('/login')} />
           </>
         )}
-        {signedIn && rows && rows.length === 0 && (
+        {policies.length > 0 && <Text style={s.section}>POLICIES</Text>}
+        {policies.map((p) => {
+          const active = p.status === 'active';
+          return (
+            <Pressable key={p.id} style={s.row} accessibilityRole="button" accessibilityLabel={`${p.productTitle}, ${p.statusLabel}`}
+              onPress={() => router.push(`/policy/${p.id}`)}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={s.title}>{p.productTitle}</Text>
+                <Text style={type.small}>{p.number} · {longDate(p.startDate)} – {longDate(p.endDate)}</Text>
+                <View style={[s.badge, { backgroundColor: active ? '#e4f1e8' : '#fbeedf' }]}>
+                  <Text style={[s.badgeText, { color: active ? '#2f7d4f' : colors.accent }]}>
+                    {p.statusLabel}{!active && p.amountDueUgx != null ? ` · ${ugx(p.amountDueUgx)}` : ''}
+                  </Text>
+                </View>
+              </View>
+              <Icon name="next" size={22} />
+            </Pressable>
+          );
+        })}
+        {signedIn && rows && rows.length === 0 && policies.length === 0 && (
           <>
             <Body>You have no policies yet. Read about a cover and apply when you are ready.</Body>
             <Button label="Browse cover" onPress={() => router.replace('/learn')} />
@@ -58,7 +83,6 @@ export default function Policies() {
             </Pressable>
           );
         })}
-        {rows && rows.length > 0 && <Note icon="info">Policies you buy will appear here once signing and payment open.</Note>}
       </ScrollView>
     </TabScreen>
   );

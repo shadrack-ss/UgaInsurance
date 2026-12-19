@@ -60,6 +60,26 @@ public final class ApplicationViews {
                             OffsetDateTime updatedAt) {
     }
 
+    // ---- sign (Day 6) ----
+
+    /** Where signing stands: the code goes to the client's registered number (FR-P-07). */
+    public record Signing(String phone, OffsetDateTime sentAt, OffsetDateTime expiresAt, int triesLeft,
+                          OffsetDateTime lockedUntil, OffsetDateTime resendAt) {
+    }
+
+    public record PolicyRef(UUID id, String number, String status, long firstPaymentUgx) {
+    }
+
+    /**
+     * The one-screen summary the client confirms and signs (FR-P-05): what is insured, the cover,
+     * what they pay and how often, what is not covered, who is paid, and the content version.
+     */
+    public record Summary(UUID applicationId, String number, String productTitle, String category, String status,
+                          UUID versionId, Quote quote, String frequency, Long firstPaymentUgx, LocalDate coverStart,
+                          LocalDate coverEnd, String beneficiariesMode, List<Beneficiary> beneficiaries,
+                          OffsetDateTime confirmedAt, boolean quoteExpired, Signing signing, PolicyRef policy) {
+    }
+
     // ---- staff ----
 
     public record Reading(int readPercent, int understood, int checks) {

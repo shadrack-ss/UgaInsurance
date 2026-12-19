@@ -15,6 +15,9 @@ ugainsurance:
     field-key: ZGV2LW9ubHktZmllbGQta2V5LWNoYW5nZS1tZS0wMTI=
     health-key: ZGV2LW9ubHktaGVhbHRoLWtleS1jaGFuZ2UtbWUtMDE=
     file-link-secret: dev-only-file-link-secret-change-me-0123
+  payments:
+    # Dev-only; the mock provider signs its callbacks with it
+    callback-secret: dev-only-momo-callback-secret-change-me-01
   files:
     # Uploaded files on local disk for the demo (object storage later, behind the same interface)
     dir: ${user.home}/.ugainsurance/files

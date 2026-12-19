@@ -2,6 +2,8 @@ package ug.ugainsurance.applications;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,7 +16,10 @@ import ug.ugainsurance.applications.infrastructure.QuoteRepository;
 import ug.ugainsurance.shared.security.Actor;
 import ug.ugainsurance.shared.tenant.InsurerContext;
 
-/** Quoted → Expired once the quote's validity date has passed (SDD 3.2.2, FR-P-04). */
+/**
+ * Quoted or Confirmed → Expired once the quote's validity date has passed unsigned (SDD 3.2.2,
+ * FR-P-04). A signed quote never expires: it is the contract.
+ */
 @Component
 class QuoteExpiry {
 
@@ -31,9 +36,11 @@ class QuoteExpiry {
     @Transactional
     public int expireDue() {
         int n = 0;
-        for (Application a : applications.findByStatus(ApplicationStates.QUOTED)) {
+        List<Application> due = new ArrayList<>(applications.findByStatus(ApplicationStates.QUOTED));
+        due.addAll(applications.findByStatus(ApplicationStates.CONFIRMED));
+        for (Application a : due) {
             Quote q = quotes.findByApplicationIdOrderByCreatedAtDesc(a.getId()).stream()
-                    .filter(x -> "issued".equals(x.getStatus())).findFirst().orElse(null);
+                    .filter(x -> "issued".equals(x.getStatus()) || "confirmed".equals(x.getStatus())).findFirst().orElse(null);
             if (q == null || !q.getValidUntil().isBefore(LocalDate.now())) {
                 continue;
             }
