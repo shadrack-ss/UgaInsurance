@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
-import { Body, Button, Screen } from '../components/ui';
+import { Body, Button, Screen, TextLink } from '../components/ui';
+import { setLanguage as saveLanguage } from '../learn';
 import { savedProfile, token } from '../session';
 import { signUp } from '../signup';
 import { colors, fonts, type } from '../theme';
@@ -22,7 +23,7 @@ export default function Welcome() {
   // A phone with an account always starts at the PIN screen (NFR-S-01)
   useEffect(() => {
     (async () => {
-      if (await token()) return router.replace('/home');
+      if (await token()) return router.replace('/learn');
       if (await savedProfile()) return router.replace('/login');
       setReady(true);
     })();
@@ -30,7 +31,10 @@ export default function Welcome() {
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   return (
-    <Screen actions={<Button label="Continue" onPress={() => { signUp.language = language; router.push('/signup/phone'); }} />}>
+    <Screen actions={<>
+      <Button label="Continue" onPress={async () => { signUp.language = language; await saveLanguage(language); router.push('/signup/phone'); }} />
+      <TextLink label="Browse cover first, no account needed" onPress={async () => { await saveLanguage(language); router.push('/learn'); }} />
+    </>}>
       <View style={{ height: 40 }} />
       <View style={s.logo}><Text style={s.logoText}>U</Text></View>
       <Text style={type.title} accessibilityRole="header">Understand your cover before you buy</Text>

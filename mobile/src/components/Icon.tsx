@@ -4,7 +4,8 @@ import { colors } from '../theme';
 /** The line icons used on the Figma screens, drawn at 24 × 24 with a 2 px stroke. */
 export type IconName =
   | 'back' | 'eye' | 'check' | 'backspace' | 'fingerprint' | 'shield' | 'sms' | 'info' | 'lock'
-  | 'heart' | 'chart' | 'bell' | 'doc' | 'people' | 'clock' | 'scale' | 'globe';
+  | 'heart' | 'chart' | 'bell' | 'doc' | 'people' | 'clock' | 'scale' | 'globe'
+  | 'next' | 'close' | 'offline' | 'learn' | 'clipboard' | 'help' | 'car' | 'home' | 'umbrella' | 'leaf';
 
 export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -27,6 +28,16 @@ export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; 
       {name === 'clock' && (<><Circle cx={12} cy={12} r={9} {...p} /><Path d="M12 7v5l3 2" {...p} /></>)}
       {name === 'scale' && <Path d="M12 4v16M6 20h12M5 8h14M5 8l-3 6a3 3 0 0 0 6 0L5 8Zm14 0-3 6a3 3 0 0 0 6 0l-3-6Z" {...p} />}
       {name === 'globe' && (<><Circle cx={12} cy={12} r={9} {...p} /><Path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" {...p} /></>)}
+      {name === 'next' && <Path d="m9 18 6-6-6-6" {...p} />}
+      {name === 'close' && <Path d="M6 6l12 12M18 6 6 18" {...p} />}
+      {name === 'offline' && <Path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.4-1.7M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01" {...p} />}
+      {name === 'learn' && <Path d="M4 5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2V5Zm0 15a2 2 0 0 0 2 2h12v-4" {...p} />}
+      {name === 'clipboard' && (<><Rect x={5} y={4} width={14} height={17} rx={2} {...p} /><Path d="M9 4V3h6v1M9 11h6M9 15h4" {...p} /></>)}
+      {name === 'help' && (<><Circle cx={12} cy={12} r={9} {...p} /><Path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" {...p} /></>)}
+      {name === 'car' && (<><Path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 12h14" {...p} /><Circle cx={7.5} cy={17} r={2} {...p} /><Circle cx={16.5} cy={17} r={2} {...p} /></>)}
+      {name === 'home' && <Path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6" {...p} />}
+      {name === 'umbrella' && <Path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Zm0 9v7a2 2 0 0 1-4 0" {...p} />}
+      {name === 'leaf' && <Path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7" {...p} />}
     </Svg>
   );
 }

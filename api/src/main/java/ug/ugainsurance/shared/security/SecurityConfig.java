@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -64,6 +65,9 @@ class SecurityConfig {
                         .requestMatchers("/actuator/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/dev/**", "/error").permitAll()
                         .requestMatchers("/v1/auth/**", "/v1/privacy/notice").permitAll()
+                        // Anyone can browse products and read cards without an account (FR-A-02)
+                        .requestMatchers(HttpMethod.GET, "/v1/products", "/v1/products/**", "/v1/versions/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/reading/events", "/v1/reading/*/checks/*").permitAll()
                         .requestMatchers("/v1/staff/me").authenticated()
                         .requestMatchers("/v1/staff/**").hasAuthority(ActorAuthentication.STAFF)
                         .requestMatchers("/v1/**").hasAuthority(ActorAuthentication.CLIENT)

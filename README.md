@@ -93,6 +93,14 @@ card) and **Publish**, which retires the previous version. Nobody can approve th
 a published version can never be edited (the database refuses it). **Setup** lists products and
 lets an administrator or content editor add one.
 
+## Learn (Day 4)
+
+Open the phone app and tap **Browse cover first**: no account is needed. Pick a product, read
+one card at a time, answer the quick checks and finish to see Read % and Understood. Your place
+is kept on the phone; after you sign up or log in it moves to your account. Opened cards stay
+readable with no network. The seed publishes Motor Third Party and Personal Accident (demo text).
+See [the Day 4 check](docs/AUDIT_DAY_4.md).
+
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).
 - Errors share one shape: `{ "code": "...", "message": "...", "field": "..." }` (plus RFC 9457 fields).

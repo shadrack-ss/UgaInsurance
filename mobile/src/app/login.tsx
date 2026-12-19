@@ -1,3 +1,4 @@
+import { clearProgress } from '../learn';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -38,7 +39,7 @@ export default function LogIn() {
     try {
       const session = await api.logIn(phone, value, await deviceId(), platform);
       await start(session, phone);
-      router.replace('/home');
+      router.replace('/learn');
     } catch (e) {
       const err = e as ApiError;
       if (err.code === 'new_device') {
@@ -88,7 +89,7 @@ export default function LogIn() {
         </Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <Text style={type.small}>{profile?.maskedPhone ?? phone}</Text>
-          <Pressable onPress={async () => { await forget(); setProfile(null); setPhone(''); setPhoneSet(false); setFingerprint(false); }}
+          <Pressable onPress={async () => { await forget(); await clearProgress(); setProfile(null); setPhone(''); setPhoneSet(false); setFingerprint(false); }}
             accessibilityRole="link"><Text style={[type.small, { color: colors.primary, fontFamily: fonts.bold }]}>· Not you?</Text></Pressable>
         </View>
         {profile && <Text style={type.label}>Enter your PIN</Text>}

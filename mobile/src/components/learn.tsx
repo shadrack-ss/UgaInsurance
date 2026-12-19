@@ -1,0 +1,115 @@
+import { router, usePathname } from 'expo-router';
+import { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Category, CATEGORY_NAMES, Point, Scores } from '../learn';
+import { colors, fonts, type } from '../theme';
+import { Icon, IconName } from './Icon';
+
+export const tones = {
+  covered: { dot: '#2f7d4f', soft: '#e4f1e8' },
+  not_covered: { dot: colors.accent, soft: '#f8eadf' },
+  limit: { dot: colors.primary, soft: colors.primarySoft },
+  neutral: { dot: colors.textMuted, soft: colors.bg },
+};
+
+export const understoodSoft = '#f8eadf';
+
+/** Read % and Understood x of y, side by side and never merged (FR-L-04). */
+export function ScoreChips({ s, extra }: { s: Scores; extra?: string }) {
+  return (
+    <View style={st.chips}>
+      <View style={[st.chip, { backgroundColor: colors.primarySoft }]}
+        accessibilityLabel={`Read ${s.readPercent} percent, ${s.keyFactsRead} of ${s.keyFactCards} key-fact cards`}>
+        <Text style={[st.chipText, { color: colors.primary }]}>Read {s.readPercent}%</Text>
+      </View>
+      {s.checks > 0 && (
+        <View style={[st.chip, { backgroundColor: understoodSoft }]}
+          accessibilityLabel={`Understood ${s.understood} of ${s.checks} checks`}>
+          <Text style={[st.chipText, { color: colors.accent }]}>Understood {s.understood} of {s.checks}</Text>
+        </View>
+      )}
+      {extra && <Text style={[type.small, { alignSelf: 'center' }]}>{extra}</Text>}
+    </View>
+  );
+}
+
+const CATEGORY_ICON: Record<Category, IconName> = {
+  motor: 'car', fire_property: 'home', marine: 'globe', personal_accident: 'umbrella', health: 'heart', life: 'people',
+  funeral: 'people', agriculture: 'leaf', micro: 'shield',
+};
+
+/** Stands in for the product picture until products carry images (FR-L-10, Could). */
+export function CategoryBanner({ category, height = 120, rounded = false }: { category: Category; height?: number; rounded?: boolean }) {
+  return (
+    <View style={[st.banner, { height }, rounded && { borderRadius: 16 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={st.bannerCircle}><Icon name={CATEGORY_ICON[category] ?? 'shield'} size={36} color={colors.primary} /></View>
+    </View>
+  );
+}
+
+export function categoryName(c: Category): string {
+  return CATEGORY_NAMES[c] ?? c;
+}
+
+/** "label: text" points with a coloured dot by tone (Figma 02, 16). */
+export function Points({ points }: { points: Point[] }) {
+  return (
+    <View style={{ gap: 14 }}>
+      {points.map((p, i) => {
+        const tone = tones[(p.tone as keyof typeof tones) ?? 'neutral'] ?? tones.neutral;
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={[st.dot, { backgroundColor: tone.dot }]} />
+            <View style={{ flex: 1, gap: 2 }}>
+              {!!p.label && <Text style={st.pointLabel}>{p.label}</Text>}
+              {!!p.text && <Text style={type.body}>{p.text}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const TABS: { path: string; label: string; icon: IconName }[] = [
+  { path: '/learn', label: 'Learn', icon: 'learn' },
+  { path: '/policies', label: 'My policies', icon: 'doc' },
+  { path: '/claims', label: 'Claims', icon: 'clipboard' },
+  { path: '/home', label: 'Help', icon: 'help' },
+];
+
+/** The four tabs along the bottom of the main screens (Figma 01). */
+export function TabScreen({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
+      <View style={{ flex: 1 }}>{children}</View>
+      <View style={st.tabs} accessibilityRole="tablist">
+        {TABS.map((t) => {
+          const on = path === t.path;
+          return (
+            <Pressable key={t.path} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              onPress={() => !on && router.replace(t.path as never)}>
+              <Icon name={t.icon} size={22} color={on ? colors.primary : colors.textMuted} />
+              <Text style={[st.tabText, on && { color: colors.primary, fontFamily: fonts.extrabold }]}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const st = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipText: { fontFamily: fonts.bold, fontSize: 13 },
+  banner: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  bannerCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
+  pointLabel: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.ink },
+  tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingTop: 8, paddingBottom: 6 },
+  tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48, justifyContent: 'center' },
+  tabText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
+});

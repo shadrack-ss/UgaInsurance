@@ -1,19 +1,23 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { api, ApiError, Me } from '../api';
+import { TabScreen } from '../components/learn';
 import { Body, Button, Card, Note, Screen, Title } from '../components/ui';
+import { clearProgress } from '../learn';
 import { logOut, token } from '../session';
 import { colors, type } from '../theme';
 
 /**
- * Signed in. Day 2 shows who is signed in and asks again when the privacy notice has changed
- * (FR-A-09); products, policies and claims arrive from Day 4.
+ * The Help tab: who is signed in, log out, and the notice asked again when the privacy notice
+ * has changed (FR-A-09). Someone reading without an account is offered sign-up or log-in.
+ * FAQ, toll-free line and profile settings come later (Figma 19, 74).
  */
 export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -22,7 +26,7 @@ export default function Home() {
       .then((m) => {
         if (!live) return;
         if (m) setMe(m);
-        else router.replace('/login');
+        else setAnonymous(true);
       })
       .catch((e: ApiError) => live && setError(e.message));
     return () => { live = false; };
@@ -56,16 +60,28 @@ export default function Home() {
   }
 
   return (
-    <Screen title="UgaInsurance" back={false} actions={
-      <Button label="Log out" variant="secondary" onPress={async () => { await logOut(); router.replace('/login'); }} />}>
-      <Title>{me ? `Hello, ${me.firstName}` : ' '}</Title>
-      {me && (
-        <View style={{ gap: 12 }}>
-          <Body>You are signed in as {me.firstName} {me.middleName ? `${me.middleName} ` : ''}{me.surname} ({me.phone}).</Body>
-          <Note>Products, your policies and claims will appear here.</Note>
-        </View>
-      )}
-      {error && <Note tone="error" icon="info">{error}</Note>}
-    </Screen>
+    <TabScreen>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+        <Title>Help</Title>
+        {anonymous && (
+          <View style={{ gap: 12 }}>
+            <Body>You are reading without an account. Create one to apply for cover and keep your place on any phone.</Body>
+            <Button label="Create an account" onPress={() => router.push('/')} />
+            <Button label="Log in" variant="secondary" onPress={() => router.push('/login')} />
+          </View>
+        )}
+        {me && (
+          <Card style={{ gap: 6 }}>
+            <Text style={type.label}>Signed in</Text>
+            <Body>{me.firstName} {me.middleName ? `${me.middleName} ` : ''}{me.surname} · {me.phone}</Body>
+          </Card>
+        )}
+        <Note icon="info">Questions and answers, the toll-free line and your settings will appear here.</Note>
+        {me && (
+          <Button label="Log out" variant="secondary" onPress={async () => { await logOut(); await clearProgress(); router.replace('/login'); }} />
+        )}
+        {error && <Note tone="error" icon="info">{error}</Note>}
+      </ScrollView>
+    </TabScreen>
   );
 }

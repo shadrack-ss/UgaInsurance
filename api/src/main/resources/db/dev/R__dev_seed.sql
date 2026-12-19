@@ -156,3 +156,100 @@ begin
     where id = v;
 end;
 $$;
+
+-- Personal Accident: published version 1 with an optional detail card (it does not count for
+-- Read %, FR-L-04). Demo text and figures, not a real insurer's policy.
+do $$
+declare
+    ins uuid;
+    prod uuid;
+    editor uuid;
+    approver uuid;
+    v uuid;
+    c uuid;
+begin
+    select id into ins from insurers where code = 'demo';
+    select id into prod from products where insurer_id = ins and code = 'personal-accident';
+    if exists (select 1 from content_versions where product_id = prod) then
+        return;
+    end if;
+    select id into editor from staff_users where email = 'content.editor@demo.ugainsurance.test';
+    select id into approver from staff_users where email = 'compliance.officer@demo.ugainsurance.test';
+
+    insert into content_versions (insurer_id, product_id, language, version_no, title, policy_wording, three_points,
+                                  status, created_by)
+    values (ins, prod, 'en', 1, 'Personal Accident Cover',
+            'Demo wording for development only. Replace it with the insurer''s approved policy wording.',
+            '["Accidents are covered from the day your cover starts", "Illness is not covered: this is accident cover only", "You pay the first UGX 50,000 of medical bills"]',
+            'draft', editor)
+    returning id into v;
+
+    insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 1, 'general', 'PERSONAL ACCIDENT', 'What this cover is',
+            'Money for you or your family if an accident injures you, stops you working, or takes your life.',
+            '[]', null, true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 2, 'covered', 'What is covered', '',
+            '[{"tone": "covered", "label": "Medical bills", "text": "Treatment after an accident, up to UGX 2,000,000"},
+              {"tone": "covered", "label": "Time off work", "text": "UGX 100,000 a week, for up to 26 weeks"},
+              {"tone": "covered", "label": "Death", "text": "UGX 10,000,000 to the person you name"}]',
+            'Section 1', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'You break your arm falling off a boda boda. Does this cover pay your hospital bill?', '["Yes, up to UGX 2,000,000", "No, only death is covered"]', 0,
+            'Medical bills after an accident are covered, up to UGX 2,000,000.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 3, 'not_covered', 'What is not covered', '',
+            '[{"tone": "not_covered", "label": "Illness", "text": "Malaria, diabetes or any sickness"},
+              {"tone": "not_covered", "label": "Drink and drugs", "text": "Accidents while drunk or on drugs"},
+              {"tone": "not_covered", "label": "Dangerous sports", "text": "Motor racing and similar activities"}]',
+            'Section 2', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'You are admitted to hospital with malaria. Does this cover pay?', '["Yes", "No", "Only after 90 days"]', 1,
+            'This is accident cover only. Illness such as malaria is not covered; health cover pays for that.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 4, 'limit', 'The most it pays', 'The most paid for one accident is UGX 10,000,000, whatever happened.',
+            '[]', 'Section 3', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 5, 'waiting_period', 'When cover starts',
+            'There is no waiting period. Accidents are covered from the start date on your policy.',
+            '[]', 'Section 4', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, example, clause_ref, is_key_fact, critical)
+    values (ins, v, 6, 'excess', 'Excess',
+            'You pay the first UGX 50,000 of each medical bill. The insurer pays the rest, up to the limit.',
+            '[]', 'Example: a bill of UGX 300,000 means you pay UGX 50,000 and the insurer pays UGX 250,000.',
+            'Section 5', true, true)
+    returning id into c;
+    insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
+    values (ins, c, 'Your medical bill is UGX 300,000. How much does the insurer pay?', '["UGX 300,000", "UGX 250,000", "UGX 50,000"]', 1,
+            'You pay the first UGX 50,000 (the excess), so the insurer pays UGX 250,000.');
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 7, 'how_to_claim', 'How and when to claim',
+            'Tell the insurer within 30 days of the accident. Send the hospital bill and a medical report from the app.',
+            '[]', 'Section 6', true, false);
+
+    insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 8, 'rights', 'If you disagree',
+            'Ask the insurer to review the decision first. You can then complain to the Insurance Regulatory Authority (IRA) and appeal to the Insurance Appeals Tribunal.',
+            '[]', null, true, false);
+
+    insert into cards (insurer_id, version_id, position, type, eyebrow, title, body, points, clause_ref, is_key_fact, critical)
+    values (ins, v, 9, 'general', 'MORE DETAIL', 'Who can you name for the death benefit?',
+            'Anyone you choose: a spouse, a child, a parent or a friend. You can split the money between several people.',
+            '[]', 'Section 7', false, false);
+
+    update content_versions
+    set status = 'in_review', submitted_by = editor, submitted_at = now() - interval '2 days'
+    where id = v;
+    update content_versions
+    set status = 'published', approved_by = approver, approved_at = now() - interval '1 day', published_at = now() - interval '1 day'
+    where id = v;
+end;
+$$;
