@@ -13,6 +13,7 @@ import ug.ugainsurance.applications.domain.Application;
 import ug.ugainsurance.applications.domain.Policy;
 import ug.ugainsurance.applications.domain.Quote;
 import ug.ugainsurance.applications.infrastructure.ApplicationRepository;
+import ug.ugainsurance.applications.infrastructure.BeneficiaryRepository;
 import ug.ugainsurance.applications.infrastructure.PolicyRepository;
 import ug.ugainsurance.audit.AuditLog;
 import ug.ugainsurance.content.PublishedContent;
@@ -40,14 +41,16 @@ public class Policies {
     }
 
     private final PolicyRepository policies;
+    private final BeneficiaryRepository beneficiaries;
     private final ApplicationRepository applications;
     private final ApplicationStates states;
     private final PublishedContent content;
     private final AuditLog audit;
 
-    Policies(PolicyRepository policies, ApplicationRepository applications, ApplicationStates states,
-             PublishedContent content, AuditLog audit) {
+    Policies(PolicyRepository policies, BeneficiaryRepository beneficiaries, ApplicationRepository applications,
+             ApplicationStates states, PublishedContent content, AuditLog audit) {
         this.policies = policies;
+        this.beneficiaries = beneficiaries;
         this.applications = applications;
         this.states = states;
         this.content = content;
@@ -66,6 +69,16 @@ public class Policies {
     public PolicyInfo forClient(UUID clientId, UUID policyId) {
         return find(policyId).filter(p -> p.clientId().equals(clientId))
                 .orElseThrow(() -> ApiException.notFound("policy_not_found", "No such policy"));
+    }
+
+    /** The people named to receive the payout, frozen when the policy was signed (FR-P-14). */
+    @Transactional(readOnly = true)
+    public List<ApplicationViews.Beneficiary> beneficiaries(UUID policyId) {
+        return policies.findByIdAndInsurerId(policyId, InsurerContext.require())
+                .map(p -> beneficiaries.findByApplicationIdOrderByCreatedAtAsc(p.getConfirmation().getQuote().getApplication().getId())
+                        .stream().map(b -> new ApplicationViews.Beneficiary(b.getId(), b.getFirstName(), b.getMiddleName(),
+                                b.getSurname(), b.getRelationship(), b.getPhone(), b.getSharePercent())).toList())
+                .orElse(List.of());
     }
 
     @Transactional(readOnly = true)

@@ -7,6 +7,8 @@ import { Layout } from './components/Layout'
 import { Approvals } from './pages/Approvals'
 import { ApplicationPage } from './pages/ApplicationPage'
 import { Applications } from './pages/Applications'
+import { ClaimPage } from './pages/ClaimPage'
+import { Claims } from './pages/Claims'
 import { Home } from './pages/Home'
 import { Products } from './pages/Products'
 import { VersionPage } from './pages/VersionPage'
@@ -141,6 +143,8 @@ function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
           <Route path="approvals" element={<Approvals me={me} />} />
           <Route path="applications" element={<Applications me={me} />} />
           <Route path="applications/:id" element={<ApplicationPage me={me} />} />
+          <Route path="claims" element={<Claims me={me} />} />
+          <Route path="claims/:id" element={<ClaimPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

@@ -34,6 +34,12 @@ public class StaffDirectory {
         return staff.findAllById(ids).stream().map(StaffDirectory::person).collect(Collectors.toMap(Person::id, Function.identity()));
     }
 
+    /** What this person may approve on their own, in UGX (claim payouts above it need a manager, FR-C-11). */
+    @Transactional(readOnly = true)
+    public long approvalLimit(UUID id) {
+        return staff.findById(id).map(ug.ugainsurance.staff.domain.StaffUser::getApprovalLimitUgx).orElse(0L);
+    }
+
     /** People in a role who still have access, for assigning work. */
     @Transactional(readOnly = true)
     public java.util.List<Person> active(UUID insurerId, String role) {

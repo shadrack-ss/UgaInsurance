@@ -382,4 +382,66 @@ public class Claim {
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+    @NotNull
+    @Column(name = "has_health", nullable = false)
+    private Boolean hasHealth = false;
+
+    @NotNull
+    @Column(name = "outside_cover", nullable = false)
+    private Boolean outsideCover = false;
+
+    @Column(name = "assessed_loss_ugx")
+    private Long assessedLossUgx;
+
+    @Column(name = "pending_loss_ugx")
+    private Long pendingLossUgx;
+
+    @Column(name = "pending_excess_ugx")
+    private Long pendingExcessUgx;
+
+    @Column(name = "payout_approval_id")
+    private UUID payoutApprovalId;
+
+    @Column(name = "decline_proposed_by")
+    private UUID declineProposedById;
+
+    @Column(name = "decline_approval_id")
+    private UUID declineApprovalId;
+
+    @Column(name = "docs_requested_at")
+    private OffsetDateTime docsRequestedAt;
+
+    @Column(name = "docs_reply_note", length = Integer.MAX_VALUE)
+    private String docsReplyNote;
+
+    @Column(name = "docs_replied_at")
+    private OffsetDateTime docsRepliedAt;
+
+    @Column(name = "paid_reference", length = Integer.MAX_VALUE)
+    private String paidReference;
+
+    public Boolean getHasHealth() { return hasHealth; }
+    public void setHasHealth(Boolean v) { this.hasHealth = v; }
+    public Boolean getOutsideCover() { return outsideCover; }
+    public void setOutsideCover(Boolean v) { this.outsideCover = v; }
+    public Long getAssessedLossUgx() { return assessedLossUgx; }
+    public void setAssessedLossUgx(Long v) { this.assessedLossUgx = v; }
+    public Long getPendingLossUgx() { return pendingLossUgx; }
+    public void setPendingLossUgx(Long v) { this.pendingLossUgx = v; }
+    public Long getPendingExcessUgx() { return pendingExcessUgx; }
+    public void setPendingExcessUgx(Long v) { this.pendingExcessUgx = v; }
+    public UUID getPayoutApprovalId() { return payoutApprovalId; }
+    public void setPayoutApprovalId(UUID v) { this.payoutApprovalId = v; }
+    public UUID getDeclineProposedById() { return declineProposedById; }
+    public void setDeclineProposedById(UUID v) { this.declineProposedById = v; }
+    public UUID getDeclineApprovalId() { return declineApprovalId; }
+    public void setDeclineApprovalId(UUID v) { this.declineApprovalId = v; }
+    public OffsetDateTime getDocsRequestedAt() { return docsRequestedAt; }
+    public void setDocsRequestedAt(OffsetDateTime v) { this.docsRequestedAt = v; }
+    public String getDocsReplyNote() { return docsReplyNote; }
+    public void setDocsReplyNote(String v) { this.docsReplyNote = v; }
+    public OffsetDateTime getDocsRepliedAt() { return docsRepliedAt; }
+    public void setDocsRepliedAt(OffsetDateTime v) { this.docsRepliedAt = v; }
+    public String getPaidReference() { return paidReference; }
+    public void setPaidReference(String v) { this.paidReference = v; }
 }

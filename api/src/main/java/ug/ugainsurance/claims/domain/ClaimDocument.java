@@ -117,4 +117,20 @@ public class ClaimDocument {
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
+    @NotNull
+    @Column(name = "is_health", nullable = false)
+    private Boolean isHealth = false;
+
+    @Column(name = "requirement_key", length = Integer.MAX_VALUE)
+    private String requirementKey;
+
+    @Column(name = "uploaded_by_staff")
+    private UUID uploadedByStaffId;
+
+    public Boolean getIsHealth() { return isHealth; }
+    public void setIsHealth(Boolean v) { this.isHealth = v; }
+    public String getRequirementKey() { return requirementKey; }
+    public void setRequirementKey(String v) { this.requirementKey = v; }
+    public UUID getUploadedByStaffId() { return uploadedByStaffId; }
+    public void setUploadedByStaffId(UUID v) { this.uploadedByStaffId = v; }
 }

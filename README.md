@@ -136,6 +136,24 @@ checked like a real one. Approving starts cover, sets out the instalments and se
 number by SMS. A prompt nobody answers is marked *No answer yet* after 10 minutes, and the
 reconciliation job keeps checking it for 24 hours. See [the Day 6 check](docs/AUDIT_DAY_6.md).
 
+## Claims (Day 7)
+
+With an active policy, open **Claims → Report a claim** (or **Report a claim** on the policy). Pick what
+happened and the day it happened: the screen shows the date to report by, counted from that day,
+and the documents to have ready. A claim reported after its deadline is accepted and marked late;
+nothing declines it for lateness. The phone makes one draft ID per claim and sends it as the
+`Idempotency-Key`, so sending twice never makes two claims. Photos of damage must be taken in the
+app (they carry time and place); other documents are picked from the phone.
+
+Staff: a claims officer (`claims.officer@…`) opens **Claims**, takes a claim, asks for documents (the
+target clock stops until the client replies), records what an adjuster found, then approves with the
+assessed loss and excess or proposes a decline that names the policy clause. Above the officer's
+limit (UGX 2,000,000 in the demo) the claim stays *Under assessment* until a claims manager agrees in
+**Approvals**; a decline needs a second officer. `claims.officer@…` holds the health-data permission and
+`claims.officer2@…` does not, so a claim with health details is hidden from the second one. Paying out
+by mobile money comes later: the manager marks an approved claim as paid with a reference. The
+demo claim types and checklists are in `R__dev_seed_claims.sql`.
+
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).
 - Errors share one shape: `{ "code": "...", "message": "...", "field": "..." }` (plus RFC 9457 fields).

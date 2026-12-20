@@ -8,7 +8,7 @@ type Item = { to: string; label: string; icon: string; ready?: boolean }
 const ITEMS: Item[] = [
   { to: '/', label: 'Waiting board', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', ready: true },
   { to: '/applications', label: 'Applications', icon: 'M7 3h7l5 5v13H7V3Zm7 0v5h5', ready: true },
-  { to: '/claims', label: 'Claims', icon: 'M8 4h8v3H8zM6 6h12v15H6z' },
+  { to: '/claims', label: 'Claims', icon: 'M8 4h8v3H8zM6 6h12v15H6z', ready: true },
   { to: '/questions', label: 'Questions', icon: 'M4 12a8 8 0 1 1 3 6.2L4 20l1-3.5A8 8 0 0 1 4 12Z' },
   { to: '/complaints', label: 'Complaints', icon: 'M6 21V4h11l-2 4 2 4H6' },
   { to: '/clients', label: 'Clients', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m5 9a5 5 0 0 0-3-4.6' },

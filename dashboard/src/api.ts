@@ -154,3 +154,44 @@ export const stageTone = (status: string): 'live' | 'back' | 'done' | 'waiting' 
   status === 'quoted' ? 'live' : status === 'declined' ? 'back' : status === 'submitted' ? 'done'
     : status === 'decline_awaiting_approval' || status === 'info_requested' ? 'waiting' : 'draft'
 
+
+// ---- claims (Day 7) ----
+
+export type ClaimQueueRow = {
+  id: string; claimNo: string; clientName: string; productTitle: string; typeLabel: string; status: string; stage: string
+  waitingSeconds: number; late: boolean; overdue: boolean; docsRequested: boolean; health: boolean; healthHidden: boolean
+  assignedTo: string | null; mine: boolean; amountClaimedUgx: number | null; targetDueAt: string | null; reportedAt: string
+}
+
+export type ClaimDocument = {
+  id: string; kind: string; requirementKey: string | null; contentType: string; sizeBytes: number; takenAt: string | null
+  lat: number | null; lng: number | null; health: boolean; addedBy: string; url: string; createdAt: string
+}
+
+export type ClaimMessage = { id: string; senderType: string; senderName: string; body: string; sentAt: string; mine: boolean; read: boolean }
+
+export type StaffClaim = {
+  id: string; claimNo: string; type: string; typeLabel: string; status: string; stage: string
+  applicant: { name: string; phone: string; language: string } | null
+  policy: { id: string; number: string; status: string; sumInsuredUgx: number; excessUgx: number; startDate: string; endDate: string; insuredSummary: string }
+  incidentAt: string; lat: number | null; lng: number | null; description: string | null; amountClaimedUgx: number | null
+  deadline: string; late: boolean; outsideCover: boolean; health: boolean; healthHidden: boolean; assignedTo: string | null
+  mine: boolean; canTake: boolean; canDecide: boolean; canMarkPaid: boolean
+  docsRequest: { note: string; requestedAt: string; dueAt: string | null; reply: string | null; repliedAt: string | null } | null
+  checklist: { key: string; label: string; required: boolean; provided: boolean }[]
+  documents: ClaimDocument[]; hiddenDocuments: number
+  findings: { id: string; partyType: string; partyName: string; reportDate: string; recommendation: string; recordedBy: string | null; reportDocumentId: string | null }[]
+  messages: ClaimMessage[]
+  beneficiaries: { id: string; firstName: string; surname: string; relationship: string; sharePercent: number }[]
+  beneficiaryContacts: { name: string; phone: string | null }[]
+  events: { from: string | null; to: string; by: string; reason: string | null; at: string }[]
+  pendingDecline: { proposedBy: string | null; clause: string; reason: string; approvalId: string; mine: boolean } | null
+  pendingPayout: { lossUgx: number; excessUgx: number; payoutUgx: number; approvalId: string } | null
+  decision: { outcome: string; amountApprovedUgx: number | null; excessUgx: number | null; assessedLossUgx: number | null; clause: string | null; reason: string | null } | null
+  delayReason: string | null; waitingSeconds: number; overdue: boolean; targetDueAt: string | null; yourLimitUgx: number
+  paidReference: string | null; reportedAt: string
+}
+
+export const claimTone = (status: string): 'live' | 'back' | 'done' | 'waiting' | 'draft' =>
+  status === 'approved' || status === 'paid' ? 'live' : status === 'declined' ? 'back' : status === 'reported' ? 'done'
+    : status === 'decline_awaiting_approval' || status === 'documents_requested' ? 'waiting' : 'draft'

@@ -63,6 +63,18 @@ public class PublishedContent {
                                  List<Glossary.Entry> glossary) {
     }
 
+    /** One line of a claim's document checklist (FR-C-02); "photo" lines must be taken in the app. */
+    public record ClaimCheckItem(String key, String label, String kind, boolean required, boolean photo) {
+    }
+
+    /** One kind of claim a product accepts; health types hide their details from staff without the permission. */
+    public record ClaimType(String code, String label, String description, boolean health, List<ClaimCheckItem> checklist) {
+    }
+
+    /** How long a client has to report, and the kinds of claim the product takes (FR-C-01, FR-C-02). */
+    public record ClaimRules(UUID productId, int noticeDays, List<ClaimType> types) {
+    }
+
     public record Wording(UUID versionId, String title, int versionNo, String text) {
     }
 
@@ -141,6 +153,29 @@ public class PublishedContent {
                     p.getPaymentFrequencies() == null ? List.of() : p.getPaymentFrequencies(),
                     Boolean.TRUE.equals(p.getRequiresNationalId()), Boolean.TRUE.equals(p.getActive()),
                     v.map(ContentVersion::getId).orElse(null));
+        });
+    }
+
+    public Optional<ClaimRules> claimRules(UUID productId) {
+        return products.findByIdAndInsurerId(productId, InsurerContext.require()).map(p -> {
+            List<ClaimType> types = new ArrayList<>();
+            for (Map<String, Object> t : p.getClaimTypes() == null ? List.<Map<String, Object>>of() : p.getClaimTypes()) {
+                List<ClaimCheckItem> items = new ArrayList<>();
+                Object list = t.get("checklist");
+                if (list instanceof List<?> l) {
+                    for (Object o : l) {
+                        if (o instanceof Map<?, ?> m) {
+                            items.add(new ClaimCheckItem(String.valueOf(m.get("key")), String.valueOf(m.get("label")),
+                                    m.get("kind") == null ? "document" : String.valueOf(m.get("kind")),
+                                    Boolean.TRUE.equals(m.get("required")), Boolean.TRUE.equals(m.get("photo"))));
+                        }
+                    }
+                }
+                types.add(new ClaimType(String.valueOf(t.get("code")), String.valueOf(t.get("label")),
+                        t.get("description") == null ? "" : String.valueOf(t.get("description")),
+                        Boolean.TRUE.equals(t.get("health")), items));
+            }
+            return new ClaimRules(p.getId(), p.getClaimNoticeDays(), types);
         });
     }
 

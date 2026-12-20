@@ -20,6 +20,7 @@ public final class StaffAuth {
     public static final String COMPLIANCE_OFFICER = "0f2db0e3-3d0e-5a0b-b0df-58903f0b8233";
     public static final String ADMINISTRATOR = "8bcfd045-31fd-5f75-984b-5b65bba30fd3";
     public static final String UNDERWRITER2 = "9fcb0525-60e9-5d86-b24a-ec2f09a1ced3";
+    public static final String CLAIMS_OFFICER2 = "6e2cb01c-cecb-54a2-92d7-b7708e9a2ba8";
 
     private StaffAuth() {
     }

@@ -101,6 +101,9 @@ export default function PolicyScreen() {
           {x.status === 'successful' && <Icon name="next" size={20} />}
         </Pressable>
       ))}
+      {(p.status === 'active' || p.status === 'grace_period') && (
+        <Button label="Report a claim" onPress={() => router.push(`/claim/new?policyId=${p.id}`)} />
+      )}
       <Button label="Read the cards again" variant="secondary" onPress={() => router.push('/learn')} />
     </Screen>
   );
