@@ -202,7 +202,7 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
                 <Pressable style={st.heroButton} accessibilityRole="button" accessibilityLabel={p ? `${label}: ${p.title}` : label}
                   onPress={() => router.push(p ? `/learn/product/${p.id}` : '/learn')}>
                   <Text style={st.heroButtonText}>{label}</Text>
-                  <Icon name="next" size={16} color={colors.ink} />
+                  <Icon name="next" size={14} color="#ffffff" />
                 </Pressable>
               </View>
             </View>
@@ -259,8 +259,8 @@ const st = StyleSheet.create({
   heroWords: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 18, gap: 6 },
   heroTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: '#ffffff' },
   heroSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.92)' },
-  heroButton: { alignSelf: 'flex-start', marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff', borderRadius: 999, paddingHorizontal: 18, minHeight: 46 },
-  heroButtonText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  heroButton: { alignSelf: 'flex-start', marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accent, borderRadius: 8, paddingHorizontal: 14, minHeight: 38 },
+  heroButtonText: { fontFamily: fonts.bold, fontSize: 13, color: '#ffffff' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
   dotOn: { width: 22, backgroundColor: colors.primary },
