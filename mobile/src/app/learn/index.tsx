@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { api, ApiError, Me } from '../../api';
 import { Icon } from '../../components/Icon';
 import { CategoryBanner, categoryName, TabScreen } from '../../components/learn';
+import { FadeIn, Press } from '../../components/motion';
 import { Button, Note } from '../../components/ui';
 import {
   Category, catalogue, CatalogueItem, flushEvents, language, local, saved, scores, setLanguage, sync, version,
@@ -111,11 +112,11 @@ export default function Products() {
         )}
         {rows !== null && !error && shown.length === 0 && <Note>No products are published yet.</Note>}
 
-        {shown.map((p) => {
+        {shown.map((p, n) => {
           const off = offline && !p.onPhone;
           return (
-            <Pressable key={p.id} disabled={off} onPress={() => router.push(`/learn/product/${p.id}`)}
-              style={({ pressed }) => [s.product, off && { opacity: 0.55 }, pressed && { opacity: 0.9 }]}
+            <FadeIn key={p.id} delay={Math.min(n, 5) * 90}><Press disabled={off} onPress={() => router.push(`/learn/product/${p.id}`)}
+              style={[s.product, off && { opacity: 0.55 }]}
               accessibilityRole="button" accessibilityState={{ disabled: off }}
               accessibilityLabel={`${p.title}, ${categoryName(p.category)}, ${p.businessClass === 'life' ? 'life' : 'general'} insurance${off ? ', needs internet' : ''}`}>
               <CategoryBanner category={p.category} height={PHOTO_HEIGHT} />
@@ -137,7 +138,7 @@ export default function Products() {
                   <View style={s.go}><Icon name="next" size={20} color={colors.primary} /></View>
                 </View>
               </View>
-            </Pressable>
+            </Press></FadeIn>
           );
         })}
 

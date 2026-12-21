@@ -5,6 +5,7 @@ import {
   View, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Press } from './motion';
 import { colors, fonts, type } from '../theme';
 import { Icon, IconName } from './Icon';
 
@@ -66,12 +67,13 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy }: 
 }) {
   const off = disabled || busy;
   return (
-    <Pressable onPress={off ? undefined : onPress} accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed }) => [s.button, variant === 'secondary' ? s.buttonSecondary : s.buttonPrimary,
-        off && variant === 'primary' && { backgroundColor: colors.disabled }, pressed && !off && { opacity: 0.85 }]}>
+    <Press onPress={off ? undefined : onPress} accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }}
+      scaleTo={0.97}
+      style={[s.button, variant === 'secondary' ? s.buttonSecondary : s.buttonPrimary,
+        off && variant === 'primary' && { backgroundColor: colors.disabled }]}>
       {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.primary} />
         : <Text style={[s.buttonText, variant === 'secondary' && { color: colors.ink }]}>{label}</Text>}
-    </Pressable>
+    </Press>
   );
 }
 

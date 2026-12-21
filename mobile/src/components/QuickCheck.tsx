@@ -5,6 +5,7 @@ import { answerCheck, CardT, recordTime } from '../learn';
 import { token } from '../session';
 import { colors, fonts, type } from '../theme';
 import { Icon } from './Icon';
+import { Pop } from './motion';
 import { tones, understoodSoft } from './learn';
 import { Button, Screen } from './ui';
 
@@ -60,7 +61,7 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
         })}
       </View>
       {answered && (
-        <View style={[s.result, { backgroundColor: right ? tones.covered.soft : understoodSoft }]} accessibilityLiveRegion="polite">
+        <Pop><View style={[s.result, { backgroundColor: right ? tones.covered.soft : understoodSoft }]} accessibilityLiveRegion="polite">
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Icon name={right ? 'check' : 'close'} size={18} color={right ? tones.covered.dot : colors.accent} />
             <Text style={[s.resultTitle, { color: right ? tones.covered.dot : colors.accent }]}>{right ? 'That’s right' : 'Not quite'}</Text>
@@ -68,7 +69,7 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
           <Text style={[type.body, { fontSize: 13, lineHeight: 19 }]}>
             {right ? check.explanation : `The answer is “${check.options[check.correctIndex]}”. ${check.explanation}`}
           </Text>
-        </View>
+        </View></Pop>
       )}
     </Screen>
   );

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api, ApiError, Me } from '../api';
@@ -7,6 +7,7 @@ import { longDate, ugx } from '../apply';
 import { claims, ClaimRow } from '../claims';
 import { Icon, IconName } from '../components/Icon';
 import { CategoryBanner, categoryName, TabScreen } from '../components/learn';
+import { FadeIn, GrowBar, Press, useReduceMotion } from '../components/motion';
 import { Body, Button, Card, Note } from '../components/ui';
 import { catalogue, CatalogueItem, language, local, minutesLeft, saved, scores, version } from '../learn';
 import { pay, PolicyRow } from '../pay';
@@ -83,9 +84,9 @@ export default function Home() {
     <TabScreen>
       <ScrollView contentContainerStyle={{ paddingBottom: 28, gap: 22 }}>
         <Text style={[st.heroSmall, st.pad, { color: colors.textMuted }]}>{greeting(me?.firstName)}</Text>
-        <Hero products={products} reading={reading} />
+        <FadeIn><Hero products={products} reading={reading} /></FadeIn>
 
-        <View style={st.pad}>
+        <FadeIn delay={80}><View style={st.pad}>
           {error && <Note tone="error" icon="info">{error}</Note>}
           {signedIn && due.map((p) => (
             <Tile key={p.id} icon="doc" tone="due" title={`${ugx(p.amountDueUgx ?? 0)} to pay`} text={`${p.productTitle}, ${p.number}`}
@@ -96,28 +97,28 @@ export default function Home() {
               text={`${c.typeLabel}, claim ${c.claimNo}${c.unreadMessages ? ` · ${c.unreadMessages} new message${c.unreadMessages > 1 ? 's' : ''}` : ''}`}
               action="Follow" onPress={() => router.push(`/claim/${c.id}`)} />
           ))}
-        </View>
+        </View></FadeIn>
 
-        <Section title="Your learning">
+        <FadeIn delay={160}><Section title="Your learning">
           {reading.length === 0 ? (
             <Card style={{ gap: 8 }}>
               <Body>You have not started reading yet. Each cover takes a few minutes, and a short check after the key cards shows what you understood.</Body>
               <Pressable onPress={() => router.push('/learn')} accessibilityRole="link"><Text style={type.link}>Choose a cover to read</Text></Pressable>
             </Card>
           ) : reading.map((r) => (
-            <Pressable key={r.id} style={st.progressCard} accessibilityRole="button" onPress={() => router.push(`/learn/product/${r.id}`)}
+            <Press key={r.id} style={st.progressCard} accessibilityRole="button" onPress={() => router.push(`/learn/product/${r.id}`)}
               accessibilityLabel={`${r.title}, ${r.percent} percent read. ${r.line}`}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={st.cardTitle}>{r.title}</Text>
                 <Text style={st.percent}>{r.percent}%</Text>
               </View>
-              <View style={st.barBack}><View style={[st.barFill, { width: `${Math.max(2, r.percent)}%` }]} /></View>
+              <GrowBar percent={r.percent} track={colors.primarySoft} fill={colors.primary} />
               <Text style={type.small}>{r.line}</Text>
-            </Pressable>
+            </Press>
           ))}
-        </Section>
+        </Section></FadeIn>
 
-        <Section title="Your policies" action={signedIn && policies.length > 0 ? { label: 'See all', onPress: () => router.push('/policies') } : undefined}>
+        <FadeIn delay={240}><Section title="Your policies" action={signedIn && policies.length > 0 ? { label: 'See all', onPress: () => router.push('/policies') } : undefined}>
           {signedIn === false ? (
             <Card style={{ gap: 10 }}>
               <Body>Create an account to apply for cover and see your policies here.</Body>
@@ -129,21 +130,21 @@ export default function Home() {
               <Body>You have no policy yet. When you are ready, open a cover below and apply.</Body>
             </Card>
           ) : policies.slice(0, 3).map((p) => (
-            <Pressable key={p.id} style={st.policy} accessibilityRole="button" onPress={() => router.push(`/policy/${p.id}`)}>
+            <Press key={p.id} style={st.policy} accessibilityRole="button" onPress={() => router.push(`/policy/${p.id}`)}>
               <View style={st.tileIcon}><Icon name="shield" size={22} color={colors.primary} /></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={st.cardTitle}>{p.productTitle}</Text>
                 <Text style={type.small}>{p.number} · until {longDate(p.endDate)}</Text>
               </View>
               <Text style={[st.status, p.status !== 'active' && { color: colors.accent }]}>{p.statusLabel}</Text>
-            </Pressable>
+            </Press>
           ))}
-        </Section>
+        </Section></FadeIn>
 
-        <Section title="Covers from your insurer" action={{ label: 'See all', onPress: () => router.push('/learn') }} bleed>
+        <FadeIn delay={320}><Section title="Covers from your insurer" action={{ label: 'See all', onPress: () => router.push('/learn') }} bleed>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
             {products.map((p) => (
-              <Pressable key={p.id} style={st.product} accessibilityRole="button" onPress={() => router.push(`/learn/product/${p.id}`)}
+              <Press key={p.id} style={st.product} accessibilityRole="button" onPress={() => router.push(`/learn/product/${p.id}`)}
                 accessibilityLabel={`${p.title}, ${categoryName(p.category)}. ${p.keyFactCards} key-fact cards`}>
                 <CategoryBanner category={p.category} height={110} />
                 <View style={st.productBody}>
@@ -160,10 +161,10 @@ export default function Home() {
                     <Text style={st.productLinkText}>Read about this cover</Text>
                   </View>
                 </View>
-              </Pressable>
+              </Press>
             ))}
           </ScrollView>
-        </Section>
+        </Section></FadeIn>
       </ScrollView>
     </TabScreen>
   );
@@ -171,8 +172,7 @@ export default function Home() {
 
 /**
  * The hero: a slider of the insurer's covers. The photo fills the whole slide under a very light tint, which deepens from about halfway down, where the title, the line and the button sit at the bottom. The next slide
- * peeks in as a cue to swipe. It moves only when the person swipes (a slide that changes by itself is hard to use with
- * a screen reader or a shaky thumb). The button says what to do with that cover: continue if they have started it,
+ * peeks in as a cue to swipe, and the slider moves on by itself. The button says what to do with that cover: continue if they have started it,
  * read again if they finished, otherwise start reading.
  */
 function Hero({ products, reading }: { products: CatalogueItem[]; reading: Reading[] }) {
@@ -182,9 +182,25 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
   const step = slide + 12;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / step));
   const slides = products.length === 0 ? [null] : products;
+  // The slider moves on by itself every 6 seconds so the page is never still, but it stops for 15 seconds after the
+  // person touches it, and never moves for someone who asked the phone to reduce motion.
+  const reduce = useReduceMotion();
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const idle = useRef(0);
+  const index = useRef(0);
+  index.current = at;
+  useEffect(() => {
+    if (reduce || slides.length < 2) return;
+    const t = setInterval(() => {
+      if (Date.now() < idle.current) return;
+      const next = (index.current + 1) % slides.length;
+      scroller.current?.scrollTo({ x: next * step, animated: true });
+    }, 6000);
+    return () => clearInterval(t);
+  }, [reduce, slides.length, step]);
   return (
     <View style={{ gap: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll}
+      <ScrollView ref={scroller} onScrollBeginDrag={() => { idle.current = Date.now() + 15000; }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll}
         scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} accessibilityLabel="Covers to read about">
         {slides.map((p) => {
           const id = p ? p.id : 'none';
@@ -249,7 +265,7 @@ function Tile({ icon, title, text, action, onPress, tone }: {
   icon: IconName; title: string; text: string; action: string; onPress: () => void; tone: 'due' | 'plain';
 }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${text}. ${action}`}
+    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${text}. ${action}`}
       style={[st.tile, tone === 'due' && { borderColor: colors.accent, borderWidth: 2 }]}>
       <View style={st.tileIcon}><Icon name={icon} size={22} color={colors.primary} /></View>
       <View style={{ flex: 1, gap: 2 }}>
@@ -257,7 +273,7 @@ function Tile({ icon, title, text, action, onPress, tone }: {
         <Text style={type.small}>{text}</Text>
       </View>
       <Text style={type.link}>{action}</Text>
-    </Pressable>
+    </Press>
   );
 }
 

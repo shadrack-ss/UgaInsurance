@@ -4,6 +4,7 @@ import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-nativ
 import { ApiError } from '../../../api';
 import { Icon } from '../../../components/Icon';
 import { Points, ScoreChips } from '../../../components/learn';
+import { FadeIn, GrowBar } from '../../../components/motion';
 import { GlossaryCard, TermText } from '../../../components/Glossary';
 import { QuickCheck } from '../../../components/QuickCheck';
 import { Button, Note, Screen } from '../../../components/ui';
@@ -112,9 +113,8 @@ export default function Reader() {
           <Text style={type.small}>Card {current.position} of {v.cards.length}{current.keyFact ? '' : ' · optional'}</Text>
           <Text style={type.small}>{current.title}</Text>
         </View>
-        <View style={s.track} accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: v.cards.length, now: index + 1 }}>
-          <View style={[s.fill, { width: `${progress * 100}%` }]} />
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: v.cards.length, now: index + 1 }}>
+          <GrowBar percent={progress * 100} track={colors.border} fill={colors.primary} height={6} />
         </View>
       </View>
       <ScoreChips s={sc} v={v} p={p} onGoTo={(position) => { const t = v.cards.find((c) => c.position === position); if (t) goTo(t); }} />
@@ -123,7 +123,7 @@ export default function Reader() {
         const target = v.cards.find((c) => c.position === position);
         if (target) goTo(target);
       }}>
-      <View style={s.card}>
+      <FadeIn key={current.id}><View style={s.card}>
         <Text style={s.eyebrow}>{current.eyebrow ?? TYPE_LABEL[current.type] ?? ''}</Text>
         <TermText style={type.subtitle} header>{current.title}</TermText>
         {!!current.body && <TermText style={[type.body, { fontSize: 15, lineHeight: 22 }]}>{current.body}</TermText>}
@@ -135,7 +135,7 @@ export default function Reader() {
           </View>
         )}
         {!!current.clauseRef && <Text style={type.small}>From the policy: {current.clauseRef}</Text>}
-      </View>
+      </View></FadeIn>
       </GlossaryCard>
     </Screen>
   );

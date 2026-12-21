@@ -7,6 +7,7 @@ import { Category, CATEGORY_NAMES, clearProgress, Local, Point, Scores, Version 
 import { logOut, token } from '../session';
 import { colors, fonts, type } from '../theme';
 import { TermText } from './Glossary';
+import { Pop } from './motion';
 import { Icon, IconName } from './Icon';
 
 export const tones = {
@@ -234,7 +235,7 @@ export function TabScreen({ children }: { children: ReactNode }) {
           return (
             <Pressable key={t.path} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }}
               onPress={() => !on && router.replace(t.path as never)}>
-              <Icon name={t.icon} size={22} color={on ? colors.primary : colors.textMuted} />
+              {on ? <Pop><Icon name={t.icon} size={22} color={colors.primary} /></Pop> : <Icon name={t.icon} size={22} color={colors.textMuted} />}
               <Text style={[st.tabText, on && { color: colors.primary, fontFamily: fonts.extrabold }]}>{t.label}</Text>
             </Pressable>
           );
