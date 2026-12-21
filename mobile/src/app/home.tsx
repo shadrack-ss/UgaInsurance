@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { api, ApiError, Me } from '../api';
 import { longDate, ugx } from '../apply';
@@ -160,62 +161,64 @@ export default function Home() {
 }
 
 /**
- * The hero: a slider of the insurer's covers, one picture and one button each. The picture is shown whole and clean,
- * with the words on the card below it, never over it. The button says what the person should
- * do with that cover: continue if they have started it, read again if they finished, otherwise start reading. It
- * moves only when the person swipes (a slide that changes by itself is hard to use with a screen reader or a shaky
- * thumb), and the dots show where they are.
+ * The hero: a full-width slider of the insurer's covers, one picture, a line and one button each. The picture runs
+ * edge to edge and stays clear: only a light tint on the left, where the words sit, so the right side of the photo
+ * is untouched. It moves only when the person swipes (a slide that changes by itself is hard to use with a screen
+ * reader or a shaky thumb); the dots show where they are. The button says what to do with that cover: continue
+ * if they have started it, read again if they finished, otherwise start reading.
  */
 function Hero({ products, reading }: { products: CatalogueItem[]; reading: Reading[] }) {
   const { width } = useWindowDimensions();
   const [at, setAt] = useState(0);
-  const slide = width - 40;
-  const step = slide + 12;
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / step));
-  if (products.length === 0) {
-    return (
-      <View style={[st.slide, { width: slide, marginHorizontal: 20 }]}>
-        <Image source={require('../../assets/onboarding.jpg')} style={{ width: '100%', height: 190 }} resizeMode="cover" accessibilityIgnoresInvertColors />
-        <View style={st.slideBody}>
-          <Text style={st.slideTitle}>Understand your cover before you sign</Text>
-          <Pressable style={st.slideButton} accessibilityRole="button" onPress={() => router.push('/learn')}>
-            <Text style={st.slideButtonText}>Start reading</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / width));
+  const slides = products.length === 0 ? [null] : products;
   return (
-    <View style={{ gap: 10 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll}
-        scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} accessibilityLabel="Covers to read about">
-        {products.map((p) => {
-          const r = reading.find((x) => x.id === p.id);
-          const label = r ? (r.finished ? 'Read it again' : 'Continue reading') : 'Read about this cover';
+    <View>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}
+        accessibilityLabel="Covers to read about">
+        {slides.map((p) => {
+          const r = p && reading.find((x) => x.id === p.id);
+          const label = !p ? 'Start reading' : r ? (r.finished ? 'Read it again' : 'Continue reading') : 'Read about this cover';
           return (
-            <View key={p.id} style={[st.slide, { width: slide }]}>
-              <CategoryBanner category={p.category} height={190} />
-              <View style={st.slideBody}>
-                <Text style={st.slideKind}>{categoryName(p.category).toUpperCase()}</Text>
-                <Text style={st.slideTitle}>{p.title}</Text>
-                {!!p.summary && <Text style={type.body} numberOfLines={2}>{p.summary}</Text>}
-                <Pressable style={st.slideButton} accessibilityRole="button" accessibilityLabel={`${label}: ${p.title}`}
-                  onPress={() => router.push(`/learn/product/${p.id}`)}>
-                  <Text style={st.slideButtonText}>{label}</Text>
-                </Pressable>
+            <View key={p ? p.id : 'none'} style={{ width, paddingHorizontal: 14 }}>
+              <View style={st.hero}>
+                {p ? <CategoryBanner category={p.category} height={HERO_HEIGHT} />
+                  : <Image source={require('../../assets/onboarding.jpg')} style={{ width: '100%', height: HERO_HEIGHT }} resizeMode="cover" accessibilityIgnoresInvertColors />}
+                <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+                  <Defs>
+                    <LinearGradient id={`tint-${p ? p.id : 'none'}`} x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0" stopColor={colors.ink} stopOpacity="0.6" />
+                      <Stop offset="0.55" stopColor={colors.ink} stopOpacity="0.28" />
+                      <Stop offset="1" stopColor={colors.ink} stopOpacity="0" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect x="0" y="0" width="100" height="100" fill={`url(#tint-${p ? p.id : 'none'})`} />
+                </Svg>
+                <View style={st.heroBody}>
+                  {!!p && <Text style={st.heroKind}>{categoryName(p.category).toUpperCase()}</Text>}
+                  <Text style={st.heroTitle}>{p ? p.title : 'Understand your cover before you sign'}</Text>
+                  {!!p?.summary && <Text style={st.heroSummary} numberOfLines={3}>{p.summary}</Text>}
+                  <Pressable style={st.heroButton} accessibilityRole="button" accessibilityLabel={p ? `${label}: ${p.title}` : label}
+                    onPress={() => router.push(p ? `/learn/product/${p.id}` : '/learn')}>
+                    <Text style={st.heroButtonText}>{label}</Text>
+                    <Icon name="next" size={16} color="#ffffff" />
+                  </Pressable>
+                </View>
+                {slides.length > 1 && (
+                  <View style={st.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {slides.map((q, i) => <View key={q ? q.id : i} style={[st.dot, i === at && st.dotOn]} />)}
+                  </View>
+                )}
               </View>
             </View>
           );
         })}
       </ScrollView>
-      {products.length > 1 && (
-        <View style={st.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {products.map((p, i) => <View key={p.id} style={[st.dot, i === at && st.dotOn]} />)}
-        </View>
-      )}
     </View>
   );
 }
+
+const HERO_HEIGHT = 340;
 
 /** A titled block of the page; "bleed" lets a horizontal scroller run to the screen edge. */
 function Section({ title, action, children, bleed }: {
@@ -252,15 +255,16 @@ function Tile({ icon, title, text, action, onPress, tone }: {
 const st = StyleSheet.create({
   pad: { paddingHorizontal: 20, gap: 10 },
   heroSmall: { fontFamily: fonts.semibold, fontSize: 13 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
-  dotOn: { width: 20, backgroundColor: colors.primary },
-  slide: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  slideBody: { padding: 16, gap: 6 },
-  slideKind: { fontFamily: fonts.extrabold, fontSize: 11, letterSpacing: 0.8, color: colors.accent },
-  slideTitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
-  slideButton: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 20, minHeight: 44, justifyContent: 'center' },
-  slideButtonText: { fontFamily: fonts.bold, fontSize: 14, color: colors.onPrimary },
+  hero: { height: HERO_HEIGHT, overflow: 'hidden', borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomRightRadius: 10, borderBottomLeftRadius: 90, backgroundColor: colors.ink },
+  heroBody: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 22, paddingBottom: 30, gap: 8, width: '78%' },
+  heroKind: { fontFamily: fonts.extrabold, fontSize: 11, letterSpacing: 0.8, color: 'rgba(255,255,255,0.85)' },
+  heroTitle: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 33, color: '#ffffff' },
+  heroSummary: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: '#ffffff' },
+  heroButton: { alignSelf: 'flex-start', marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accent, borderRadius: 8, paddingHorizontal: 16, minHeight: 44 },
+  heroButtonText: { fontFamily: fonts.bold, fontSize: 14, color: '#ffffff' },
+  dots: { position: 'absolute', left: 22, bottom: 22, flexDirection: 'row', gap: 8 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#ffffff' },
+  dotOn: { backgroundColor: colors.accent },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   sectionTitle: { fontFamily: fonts.heading, fontSize: 19, color: colors.ink },
   cardTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, flexShrink: 1 },
