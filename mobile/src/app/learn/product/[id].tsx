@@ -198,16 +198,17 @@ export default function Contents() {
 }
 
 /**
- * A solid icon and colour for a benefit, chosen from its words. The words carry the meaning: the icon only helps the
- * eye find it, so a wrong guess is harmless and the default is a shield.
+ * A solid icon for a benefit, chosen from its words. The words carry the meaning: the icon only helps the eye find it,
+ * so a wrong guess is harmless and the default is a shield. All icons share one colour so the tiles look alike.
  */
 function benefitIcon(words: string): { name: SolidIconName; bg: string } {
   const w = words.toLowerCase();
-  if (/medical|treatment|hospital|injur|health/.test(w)) return { name: 'cross', bg: '#c2362b' };
-  if (/week|time|work|income|month/.test(w)) return { name: 'clock', bg: colors.accent };
-  if (/passenger|family|people|person|child|spouse/.test(w)) return { name: 'people', bg: '#2f6fb3' };
-  if (/death|died|funeral/.test(w)) return { name: 'umbrella', bg: colors.ink };
-  return { name: 'shield', bg: colors.primary };
+  const bg = colors.primary;
+  if (/medical|treatment|hospital|injur|health/.test(w)) return { name: 'cross', bg };
+  if (/week|time|work|income|month/.test(w)) return { name: 'clock', bg };
+  if (/passenger|family|people|person|child|spouse/.test(w)) return { name: 'people', bg };
+  if (/death|died|funeral/.test(w)) return { name: 'umbrella', bg };
+  return { name: 'shield', bg };
 }
 
 const s = StyleSheet.create({
