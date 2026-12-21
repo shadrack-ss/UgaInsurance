@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../../api';
-import { Icon } from '../../../components/Icon';
+import { Icon, IconName } from '../../../components/Icon';
 import { CategoryBanner, categoryName, ScoreChips } from '../../../components/learn';
 import { Body, Button, Note, Screen, TextLink } from '../../../components/ui';
 import { catalogue, CatalogueItem, language, local, Local, minutesLeft, scores, startVersion, Version, versionFor } from '../../../learn';
@@ -48,6 +48,10 @@ export default function Contents() {
   }
 
   const sc = scores(v, p);
+  // "What it is for" is the plain description in the cards of type general; the benefits are the points of the covered card
+  const why = v.cards.filter((c) => c.type === 'general' && c.body).map((c) => c.body);
+  const benefits = v.cards.filter((c) => c.type === 'covered').flatMap((c) => c.points)
+    .filter((pt) => pt.label && pt.text).map((pt) => ({ label: pt.label as string, text: pt.text as string }));
   const keyFacts = v.cards.filter((c) => c.keyFact);
   const optional = v.cards.filter((c) => !c.keyFact);
   const target = sc.finished ? null : sc.resume && !p.viewed.includes(sc.resume.id) ? sc.resume : (sc.next ?? sc.resume);
@@ -89,6 +93,27 @@ export default function Contents() {
               <Text style={[type.body, { flex: 1 }]}>{t}</Text>
             </View>
           ))}
+        </View>
+      )}
+      {why.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Text style={s.heading}>What {v.title} is for</Text>
+          {why.map((t, i) => <Text key={i} style={type.body}>{t}</Text>)}
+        </View>
+      )}
+      {benefits.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <Text style={s.heading}>Key benefits</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+            {benefits.map((b, i) => (
+              <View key={i} style={s.benefit} accessible accessibilityLabel={`${b.label}. ${b.text}`}>
+                <View style={s.benefitIcon}><Icon name={benefitIcon(`${b.label} ${b.text}`)} size={24} color={colors.primary} /></View>
+                <Text style={s.benefitLabel}>{b.label}</Text>
+                <Text style={type.small}>{b.text}</Text>
+              </View>
+            ))}
+          </ScrollView>
         </View>
       )}
       <ScoreChips s={sc} extra={sc.finished ? undefined : `about ${minutesLeft(sc)} min left`} />
@@ -163,7 +188,21 @@ export default function Contents() {
   );
 }
 
+/** A simple icon for a benefit, chosen from its words. The words carry the meaning: the icon only helps the eye find it. */
+function benefitIcon(words: string): IconName {
+  const w = words.toLowerCase();
+  if (/medical|treatment|hospital|injur|health/.test(w)) return 'heart';
+  if (/week|time|work|day|month/.test(w)) return 'clock';
+  if (/passenger|family|people|person|child|spouse/.test(w)) return 'people';
+  if (/death|died|funeral/.test(w)) return 'umbrella';
+  return 'shield';
+}
+
 const s = StyleSheet.create({
+  heading: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
+  benefit: { width: 190, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6 },
+  benefitIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  benefitLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   glance: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: 14, gap: 8 },
   glanceTitle: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 0.6, color: colors.primary },
   glancePoint: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
