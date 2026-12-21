@@ -80,26 +80,10 @@ export default function Home() {
   const due = policies.filter((p) => p.amountDueUgx != null && p.amountDueUgx > 0);
   const open = claimRows.filter((c) => !['paid', 'closed', 'declined'].includes(c.status));
 
-  return (
-    <TabScreen>
-      <ScrollView contentContainerStyle={{ paddingBottom: 28, gap: 22 }}>
-        <Text style={[st.heroSmall, st.pad, { color: colors.textMuted }]}>{greeting(me?.firstName)}</Text>
-        <FadeIn><Hero products={products} reading={reading} /></FadeIn>
-
-        <FadeIn delay={80}><View style={st.pad}>
-          {error && <Note tone="error" icon="info">{error}</Note>}
-          {signedIn && due.map((p) => (
-            <Tile key={p.id} icon="doc" tone="due" title={`${ugx(p.amountDueUgx ?? 0)} to pay`} text={`${p.productTitle}, ${p.number}`}
-              action="Pay now" onPress={() => router.push(`/policy/${p.id}`)} />
-          ))}
-          {signedIn && open.map((c) => (
-            <Tile key={c.id} icon="clipboard" tone={c.unreadMessages ? 'due' : 'plain'} title={c.stage}
-              text={`${c.typeLabel}, claim ${c.claimNo}${c.unreadMessages ? ` · ${c.unreadMessages} new message${c.unreadMessages > 1 ? 's' : ''}` : ''}`}
-              action="Follow" onPress={() => router.push(`/claim/${c.id}`)} />
-          ))}
-        </View></FadeIn>
-
-        <FadeIn delay={160}><Section title="Your learning">
+  // Someone with cover in force sees their policies first; someone still deciding sees what they are reading first
+  const policiesFirst = policies.some((p) => p.status === 'active');
+  const learningBlock = (
+        <FadeIn key="learning" delay={policiesFirst ? 240 : 160}><Section title="Your learning">
           {reading.length === 0 ? (
             <Card style={{ gap: 8 }}>
               <Body>You have not started reading yet. Each cover takes a few minutes, and a short check after the key cards shows what you understood.</Body>
@@ -117,8 +101,9 @@ export default function Home() {
             </Press>
           ))}
         </Section></FadeIn>
-
-        <FadeIn delay={240}><Section title="Your policies" action={signedIn && policies.length > 0 ? { label: 'See all', onPress: () => router.push('/policies') } : undefined}>
+  );
+  const policiesBlock = (
+        <FadeIn key="policies" delay={policiesFirst ? 160 : 240}><Section title="Your policies" action={signedIn && policies.length > 0 ? { label: 'See all', onPress: () => router.push('/policies') } : undefined}>
           {signedIn === false ? (
             <Card style={{ gap: 10 }}>
               <Body>Create an account to apply for cover and see your policies here.</Body>
@@ -140,6 +125,28 @@ export default function Home() {
             </Press>
           ))}
         </Section></FadeIn>
+  );
+
+  return (
+    <TabScreen>
+      <ScrollView contentContainerStyle={{ paddingBottom: 28, gap: 22 }}>
+        <Text style={[st.heroSmall, st.pad, { color: colors.textMuted }]}>{greeting(me?.firstName)}</Text>
+        <FadeIn><Hero products={products} reading={reading} /></FadeIn>
+
+        <FadeIn delay={80}><View style={st.pad}>
+          {error && <Note tone="error" icon="info">{error}</Note>}
+          {signedIn && due.map((p) => (
+            <Tile key={p.id} icon="doc" tone="due" title={`${ugx(p.amountDueUgx ?? 0)} to pay`} text={`${p.productTitle}, ${p.number}`}
+              action="Pay now" onPress={() => router.push(`/policy/${p.id}`)} />
+          ))}
+          {signedIn && open.map((c) => (
+            <Tile key={c.id} icon="clipboard" tone={c.unreadMessages ? 'due' : 'plain'} title={c.stage}
+              text={`${c.typeLabel}, claim ${c.claimNo}${c.unreadMessages ? ` · ${c.unreadMessages} new message${c.unreadMessages > 1 ? 's' : ''}` : ''}`}
+              action="Follow" onPress={() => router.push(`/claim/${c.id}`)} />
+          ))}
+        </View></FadeIn>
+
+        {policiesFirst ? <>{policiesBlock}{learningBlock}</> : <>{learningBlock}{policiesBlock}</>}
 
         <FadeIn delay={320}><Section title="Covers from your insurer" action={{ label: 'See all', onPress: () => router.push('/learn') }} bleed>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
