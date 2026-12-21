@@ -1,4 +1,4 @@
-import { Outfit_700Bold } from '@expo-google-fonts/outfit';
+import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import {
   NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold,
 } from '@expo-google-fonts/nunito-sans';
@@ -23,7 +23,7 @@ SplashScreen.preventAutoHideAsync();
  */
 export default function RootLayout() {
   const [loaded] = useFonts({
-    Outfit_700Bold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold,
+    Outfit_800ExtraBold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold,
   });
   useEffect(() => {
     if (loaded) SplashScreen.hide();
