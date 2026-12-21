@@ -188,8 +188,8 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
               <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
                 <Defs>
                   <LinearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={colors.ink} stopOpacity="0.18" />
-                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0.18" />
+                    <Stop offset="0" stopColor={colors.ink} stopOpacity="0.3" />
+                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0.3" />
                     <Stop offset="0.7" stopColor={colors.ink} stopOpacity="0.7" />
                     <Stop offset="1" stopColor={colors.ink} stopOpacity="0.95" />
                   </LinearGradient>
