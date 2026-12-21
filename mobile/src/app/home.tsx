@@ -218,7 +218,7 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
   );
 }
 
-const HERO_HEIGHT = 340;
+const HERO_HEIGHT = 420;
 
 /** A titled block of the page; "bleed" lets a horizontal scroller run to the screen edge. */
 function Section({ title, action, children, bleed }: {
