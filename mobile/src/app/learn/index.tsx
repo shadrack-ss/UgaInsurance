@@ -158,7 +158,7 @@ export default function Products() {
 }
 
 /** The photo sits above the words, so the words are always on a plain background and easy to read (NFR-U-03). */
-const PHOTO_HEIGHT = 130;
+const PHOTO_HEIGHT = 170;
 
 const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 18 },
