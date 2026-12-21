@@ -83,7 +83,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink, overflow: 'hidden' },
   content: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40, gap: 18 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  headingText: { fontFamily: fonts.heading, fontSize: 22, color: '#ffffff' },
+  headingText: { fontFamily: fonts.heading, fontSize: 19, color: '#ffffff' },
   group: { borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: glass, overflow: 'hidden' },
   // Every row the same height, with or without a local name, so nothing moves when the choice changes
   row: { height: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },

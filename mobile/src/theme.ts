@@ -27,8 +27,8 @@ export const fonts = {
 };
 
 export const type = {
-  title: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 32, color: colors.ink },
-  subtitle: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
+  title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 27, color: colors.ink },
+  subtitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, color: colors.ink },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.text },
   label: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.ink },
   small: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.textMuted },

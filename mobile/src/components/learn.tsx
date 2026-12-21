@@ -199,7 +199,7 @@ const st = StyleSheet.create({
   menuText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandName: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
+  brandName: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
   help: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10 },
   helpText: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingTop: 8, paddingBottom: 6 },

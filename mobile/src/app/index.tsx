@@ -76,7 +76,7 @@ const s = StyleSheet.create({
   safe: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 24 },
   brand: { fontFamily: fonts.heading, fontSize: 22, color: '#ffffff', textAlign: 'center', marginTop: 16 },
   bottom: { gap: 14, paddingBottom: 20 },
-  title: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 38, color: '#ffffff', textAlign: 'center' },
+  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 33, color: '#ffffff', textAlign: 'center' },
   subtitle: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginBottom: 14 },
   start: { height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
     flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 22 },
