@@ -133,9 +133,10 @@ export default function Products() {
                 <Defs>
                   <LinearGradient id={`shade-${p.id}`} x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0" stopColor={colors.ink} stopOpacity="0" />
-                    <Stop offset="0.25" stopColor={colors.ink} stopOpacity="0.1" />
-                    <Stop offset="0.55" stopColor={colors.ink} stopOpacity="0.75" />
-                    <Stop offset="1" stopColor={colors.ink} stopOpacity="0.95" />
+                    <Stop offset="0.2" stopColor={colors.ink} stopOpacity="0.1" />
+                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0.72" />
+                    <Stop offset="0.7" stopColor={colors.ink} stopOpacity="0.88" />
+                    <Stop offset="1" stopColor={colors.ink} stopOpacity="0.96" />
                   </LinearGradient>
                 </Defs>
                 <Rect x="0" y="0" width="100" height="100" fill={`url(#shade-${p.id})`} />
