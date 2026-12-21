@@ -17,7 +17,7 @@ export const colors = {
 
 /** Headings use Outfit, everything else Nunito Sans (loaded in app/_layout.tsx). */
 export const fonts = {
-  heading: 'Outfit_600SemiBold',
+  heading: 'Outfit_700Bold',
   regular: 'NunitoSans_400Regular',
   semibold: 'NunitoSans_600SemiBold',
   bold: 'NunitoSans_700Bold',
