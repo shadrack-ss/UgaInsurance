@@ -6,9 +6,9 @@ export const colors = {
   ink: '#0f2a2e',
   text: '#1b2a2c',
   textMuted: '#556062',
-  bg: '#e8e5da',
-  surface: '#faf8f1',
-  border: '#e2ded3',
+  bg: '#f2f2f2',
+  surface: '#ffffff',
+  border: '#e2e2e2',
   accent: '#a04c10',
   /** A brighter orange for large headings only: 3.3:1 on the page, enough for large text but not for small. */
   orange: '#d4520a',
