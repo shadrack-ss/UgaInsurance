@@ -7,11 +7,16 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, LogBox, View } from 'react-native';
 import { idleTooLong, isUnlocked, lock, touch } from '../session';
 import { colors } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// react-native-web prints this in the browser preview when a slider sits inside a scrolling page and a finger moves
+// across both. The page still scrolls correctly, and it is a development-only message, so it is hidden rather than
+// left to cover the screen.
+LogBox.ignoreLogs(["ScrollView doesn't take rejection well"]);
 
 /**
  * The shell every phone screen sits in: loads the fonts, hides the splash screen when they are ready, and
