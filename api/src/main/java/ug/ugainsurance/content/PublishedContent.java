@@ -37,10 +37,10 @@ public class PublishedContent {
     private static final Set<String> READABLE = Set.of("published", "retired");
     private static final Set<String> LANGUAGES = Set.of("en", "lg", "nyn", "sw");
 
-    /** One product in the catalogue, with the published version a client would open. */
+    /** One product in the catalogue, with the published version a client would open and its three points to know. */
     public record CatalogueItem(UUID id, String code, String category, String businessClass, String title,
                                 String summary, UUID versionId, int versionNo, String language,
-                                int keyFactCards, int checks, OffsetDateTime publishedAt) {
+                                int keyFactCards, int checks, OffsetDateTime publishedAt, List<String> threePoints) {
     }
 
     public record ClientCheck(UUID id, String question, List<String> options, int correctIndex, String explanation) {
@@ -240,7 +240,8 @@ public class PublishedContent {
         int keyFacts = (int) list.stream().filter(c -> Boolean.TRUE.equals(c.getIsKeyFact())).count();
         int checkCount = checks.findByCardIdIn(list.stream().map(Card::getId).toList()).size();
         return new CatalogueItem(p.getId(), p.getCode(), p.getCategory(), p.getBusinessClass(), v.getTitle(),
-                p.getSummary(), v.getId(), v.getVersionNo(), v.getLanguage(), keyFacts, checkCount, v.getPublishedAt());
+                p.getSummary(), v.getId(), v.getVersionNo(), v.getLanguage(), keyFacts, checkCount, v.getPublishedAt(),
+                v.getThreePoints() == null ? List.of() : v.getThreePoints());
     }
 
     private VersionContent content(ContentVersion v) {

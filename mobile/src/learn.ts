@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<Category, string> = {
 
 export type CatalogueItem = {
   id: string; code: string; category: Category; businessClass: 'general' | 'life'; title: string; summary: string | null;
-  versionId: string; versionNo: number; language: string; keyFactCards: number; checks: number; publishedAt: string;
+  versionId: string; versionNo: number; language: string; keyFactCards: number; checks: number; publishedAt: string; threePoints?: string[];
 };
 
 export type Point = { tone?: string; label?: string; text?: string };

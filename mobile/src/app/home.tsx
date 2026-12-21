@@ -146,10 +146,19 @@ export default function Home() {
               <Pressable key={p.id} style={st.product} accessibilityRole="button" onPress={() => router.push(`/learn/product/${p.id}`)}
                 accessibilityLabel={`${p.title}, ${categoryName(p.category)}. ${p.keyFactCards} key-fact cards`}>
                 <CategoryBanner category={p.category} height={110} />
-                <View style={{ padding: 12, gap: 3 }}>
-                  <Text style={st.cardTitle} numberOfLines={1}>{p.title}</Text>
-                  {!!p.summary && <Text style={type.small} numberOfLines={2}>{p.summary}</Text>}
-                  <Text style={[type.small, { color: colors.primary }]}>{p.keyFactCards} key-fact cards · {p.checks} checks</Text>
+                <View style={st.productBody}>
+                  <Text style={st.productName} numberOfLines={1}>{p.title}</Text>
+                  {!!p.summary && <Text style={type.body}>{p.summary}</Text>}
+                  {(p.threePoints ?? []).slice(0, 3).map((t) => (
+                    <View key={t} style={st.productPoint}>
+                      <View style={st.productDot} />
+                      <Text style={[type.small, { flex: 1 }]}>{t}</Text>
+                    </View>
+                  ))}
+                  <View style={st.productLink}>
+                    <Icon name="next" size={14} color={colors.accent} />
+                    <Text style={st.productLinkText}>Read about this cover</Text>
+                  </View>
                 </View>
               </Pressable>
             ))}
@@ -273,7 +282,13 @@ const st = StyleSheet.create({
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   policy: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, minHeight: 64 },
   status: { fontFamily: fonts.bold, fontSize: 12, color: colors.primary },
-  product: { width: 240, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  product: { width: 270, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  productBody: { padding: 14, gap: 8 },
+  productName: { fontFamily: fonts.heading, fontSize: 16, color: colors.accent },
+  productPoint: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  productDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginTop: 6 },
+  productLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  productLinkText: { fontFamily: fonts.bold, fontSize: 13, color: colors.accent },
   tile: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, minHeight: 64 },
   tileIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   tileTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
