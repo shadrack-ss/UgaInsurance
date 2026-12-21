@@ -195,6 +195,12 @@ public class ClientClaims {
                 .toList();
     }
 
+    /** A claim's number, for other modules that show one (a complaint about it). */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.Optional<String> number(UUID claimId) {
+        return claims.findByIdAndInsurerId(claimId, InsurerContext.require()).map(Claim::getClaimNo);
+    }
+
     public ClientClaim get(UUID clientId, UUID id) {
         Claim c = own(clientId, id);
         parts.markRead(c, "client");
