@@ -119,6 +119,18 @@ public class InsurerDirectory {
         return infos;
     }
 
+    /** Replaces how this insurer's staff sign in (insurers.settings.staffSignIn) and drops the cache so it applies at once. */
+    @Transactional
+    public void saveStaffSignIn(UUID insurerId, Map<String, Object> staffSignIn) {
+        Insurer i = insurers.findById(insurerId).orElseThrow();
+        Map<String, Object> settings = new java.util.HashMap<>(i.getSettings() == null ? Map.of() : i.getSettings());
+        settings.put("staffSignIn", staffSignIn);
+        i.setSettings(settings);
+        i.setUpdatedAt(java.time.OffsetDateTime.now());
+        insurers.save(i);
+        evict(i.getCode());
+    }
+
     /** Drop the cache, e.g. after the dashboard changes an insurer's settings. */
     public void evict(String code) {
         byCode.remove(code);

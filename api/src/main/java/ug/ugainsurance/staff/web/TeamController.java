@@ -11,11 +11,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import ug.ugainsurance.shared.security.CurrentActor;
 import ug.ugainsurance.staff.ApprovalRequest;
+import ug.ugainsurance.staff.SignInSettings;
 import ug.ugainsurance.staff.StaffAdmin;
 import ug.ugainsurance.staff.StaffAdmin.Member;
 
 /**
- * HTTP face of the team screen (staff): GET /v1/staff/team, and POST .../role, .../limit and .../health on one person.
+ * HTTP face of the team screen (staff): GET /v1/staff/team, GET and POST /v1/staff/sign-in-settings, and POST .../role, .../limit and .../health on one person.
  * Each POST only asks; a second administrator agrees on the Approvals screen (FR-S-11).
  *
  * <p>Thin on purpose: StaffAdmin checks the role and the ceiling and files the request (SDD 2.2).
@@ -34,11 +35,25 @@ class TeamController {
     }
 
     private final StaffAdmin team;
+    private final SignInSettings signIn;
     private final CurrentActor actor;
 
-    TeamController(StaffAdmin team, CurrentActor actor) {
+    TeamController(StaffAdmin team, SignInSettings signIn, CurrentActor actor) {
         this.team = team;
+        this.signIn = signIn;
         this.actor = actor;
+    }
+
+    @GetMapping("/v1/staff/sign-in-settings")
+    @Operation(summary = "How staff sign in now, and any change waiting for a second administrator (FR-S-19)")
+    SignInSettings.View signInSettings() {
+        return signIn.current(actor.require());
+    }
+
+    @PostMapping("/v1/staff/sign-in-settings")
+    @Operation(summary = "Ask to change how staff sign in; a second administrator must agree")
+    ApprovalRequest changeSignIn(@RequestBody SignInSettings.Input in) {
+        return signIn.request(actor.require(), in);
     }
 
     @GetMapping("/v1/staff/team")

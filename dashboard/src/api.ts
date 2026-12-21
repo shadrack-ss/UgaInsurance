@@ -248,3 +248,6 @@ export type TeamMember = {
   id: string; name: string; email: string; role: string; limitUgx: number; ceilingUgx: number; removed: boolean
   health: boolean; healthEligible: boolean; pending: { id: string; action: string; summary: string; requestedBy: string }[]
 }
+
+export type SignInSettings = { provider: string; domain: string; issuer: string; audience: string; clientId: string; requireSecondFactor: boolean }
+export type SignInView = { current: SignInSettings | null; pending: { id: string; summary: string }[] }
