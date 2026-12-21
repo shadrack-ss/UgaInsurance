@@ -17,7 +17,7 @@ export const colors = {
 
 /** Headings use Domine, everything else Nunito Sans (loaded in app/_layout.tsx). */
 export const fonts = {
-  heading: 'Domine_700Bold',
+  heading: 'Outfit_600SemiBold',
   regular: 'NunitoSans_400Regular',
   semibold: 'NunitoSans_600SemiBold',
   bold: 'NunitoSans_700Bold',
