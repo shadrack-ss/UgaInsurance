@@ -161,8 +161,7 @@ export default function Home() {
 }
 
 /**
- * The hero: a slider of the insurer's covers. The photo fills the whole slide and stays clear in its upper part: a
- * shade starts only about halfway down, where the title, the line and the button sit at the bottom. The next slide
+ * The hero: a slider of the insurer's covers. The photo fills the whole slide under a very light tint, which deepens from about halfway down, where the title, the line and the button sit at the bottom. The next slide
  * peeks in as a cue to swipe. It moves only when the person swipes (a slide that changes by itself is hard to use with
  * a screen reader or a shaky thumb). The button says what to do with that cover: continue if they have started it,
  * read again if they finished, otherwise start reading.
@@ -189,8 +188,8 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
               <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
                 <Defs>
                   <LinearGradient id={`fade-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={colors.ink} stopOpacity="0" />
-                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0" />
+                    <Stop offset="0" stopColor={colors.ink} stopOpacity="0.18" />
+                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0.18" />
                     <Stop offset="0.7" stopColor={colors.ink} stopOpacity="0.7" />
                     <Stop offset="1" stopColor={colors.ink} stopOpacity="0.95" />
                   </LinearGradient>
