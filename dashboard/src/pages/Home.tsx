@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { StaffMe } from '../auth'
 import { Link } from 'react-router'
-import { api, type ApiError, type ClaimQueueRow, date, type QueueRow, ROLE, waited } from '../api'
+import { api, type ApiError, type ClaimQueueRow, type ComplaintRow, type DataRequestRow, date, type QueueRow, ROLE, TYPE_LABEL, waited } from '../api'
 
 type Refusal = { reason: string; account: string; provider: string; at: string }
 
@@ -21,11 +21,17 @@ export function Home({ me }: { me: StaffMe }) {
   const [apps, setApps] = useState<QueueRow[] | null>(null)
   const [claims, setClaims] = useState<ClaimQueueRow[] | null>(null)
   const [behind, setBehind] = useState<Behind[] | null>(null)
+  const [complaints, setComplaints] = useState<ComplaintRow[] | null>(null)
+  const [requests, setRequests] = useState<DataRequestRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const fail = (e: ApiError) => setError(e.message)
     if (me.role === 'underwriter') api<QueueRow[]>('GET', '/staff/applications?view=open').then(setApps).catch(fail)
     if (me.role === 'claims_officer' || me.role === 'claims_manager') api<ClaimQueueRow[]>('GET', '/staff/claims?view=open').then(setClaims).catch(fail)
+    if (me.role === 'compliance_officer' || me.role === 'administrator') {
+      api<ComplaintRow[]>('GET', '/staff/complaints?view=open').then(setComplaints).catch(fail)
+      api<DataRequestRow[]>('GET', '/staff/data-requests?view=open').then(setRequests).catch(fail)
+    }
     if (me.role === 'finance_officer' || me.role === 'administrator') api<Behind[]>('GET', '/staff/policies/behind').then(setBehind).catch(fail)
   }, [me.role])
   useEffect(() => {
@@ -71,6 +77,25 @@ export function Home({ me }: { me: StaffMe }) {
             </table>
           )}
           {claims.length > SHOWN && <Link className="link" to="/claims">All {claims.length} claims ›</Link>}
+        </section>
+      )}
+      {complaints && requests && (
+        <section className="panel-card">
+          <h3>Complaints and data requests to answer</h3>
+          {complaints.length + requests.length === 0 ? <p className="muted">None open.</p> : (
+            <table className="table">
+              <thead><tr><th>Item</th><th>Due</th><th /></tr></thead>
+              <tbody>
+                {[...complaints.map((c) => ({ key: c.id, label: `Complaint ${c.ref} · ${c.clientName}`, due: c.replyBy, overdue: c.overdue, soon: c.dueSoon, to: '/complaints' })),
+                  ...requests.map((r) => ({ key: r.id, label: `${TYPE_LABEL[r.type]} ${r.ref} · ${r.clientName}`, due: r.dueAt, overdue: r.overdue, soon: r.dueSoon, to: '/data-requests' }))]
+                  .sort((a, b) => a.due.localeCompare(b.due)).slice(0, SHOWN).map((x) => (
+                    <tr key={x.key}><td>{x.label}</td>
+                      <td>{date(x.due)}{x.overdue && <span className="sub">Past its date</span>}{x.soon && <span className="sub">Due soon</span>}</td>
+                      <td className="right"><Link className="link" to={x.to}>Open ›</Link></td></tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
         </section>
       )}
       {behind && (

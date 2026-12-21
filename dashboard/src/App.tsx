@@ -9,6 +9,8 @@ import { ApplicationPage } from './pages/ApplicationPage'
 import { Applications } from './pages/Applications'
 import { ClaimPage } from './pages/ClaimPage'
 import { Clients } from './pages/Clients'
+import { Complaints } from './pages/Complaints'
+import { DataRequests } from './pages/DataRequests'
 import { Claims } from './pages/Claims'
 import { Home } from './pages/Home'
 import { Products } from './pages/Products'
@@ -146,6 +148,8 @@ function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
           <Route path="applications/:id" element={<ApplicationPage me={me} />} />
           <Route path="claims" element={<Claims me={me} />} />
           <Route path="clients" element={<Clients me={me} />} />
+          <Route path="complaints" element={<Complaints me={me} />} />
+          <Route path="data-requests" element={<DataRequests me={me} />} />
           <Route path="claims/:id" element={<ClaimPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

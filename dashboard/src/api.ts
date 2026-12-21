@@ -207,3 +207,31 @@ export type ClientRecord = {
   claims: { id: string; claimNo: string; typeLabel: string; status: string; stage: string; healthHidden: boolean; reportedAt: string }[]
   recentViews: { staffName: string; reason: string; fullIdShown: boolean; at: string }[]
 }
+
+// ---- complaints and data requests (Day 9) ----
+
+export type ComplaintRow = {
+  id: string; ref: string; clientName: string; preview: string; status: string; replyBy: string; dueSoon: boolean
+  overdue: boolean; handledBy: string | null; createdAt: string
+}
+
+export type ComplaintDetail = {
+  id: string; ref: string; clientName: string; clientPhone: string | null; body: string; status: string; replyBy: string
+  dueSoon: boolean; overdue: boolean; response: string | null; handledBy: string | null; escalatedTo: string | null
+  escalatedAt: string | null; respondedAt: string | null; claimId: string | null; createdAt: string
+  canRespond: boolean; canEscalate: boolean; canClose: boolean
+}
+
+export type DataRequestRow = {
+  id: string; ref: string; type: string; clientName: string; status: string; dueAt: string; dueSoon: boolean; overdue: boolean
+  health: boolean; identityChecked: boolean; routedTo: string | null; createdAt: string
+}
+
+export type DataRequestDetail = {
+  id: string; ref: string; type: string; clientId: string; clientName: string; status: string; dueAt: string; dueSoon: boolean
+  overdue: boolean; health: boolean; details: string | null; detailsHidden: boolean; identityChecked: boolean
+  routedTo: string | null; letter: string | null; copyReady: boolean; createdAt: string
+  canVerify: boolean; canRoute: boolean; canComplete: boolean; canCorrectProfile: boolean
+}
+
+export const TYPE_LABEL: Record<string, string> = { copy: 'Copy of data', correction: 'Correction', deletion: 'Deletion' }
