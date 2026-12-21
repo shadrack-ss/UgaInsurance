@@ -1,11 +1,11 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../../api';
 import { Icon } from '../../../components/Icon';
-import { CategoryBanner, ScoreChips } from '../../../components/learn';
+import { CategoryBanner, categoryName, ScoreChips } from '../../../components/learn';
 import { Body, Button, Note, Screen, TextLink } from '../../../components/ui';
-import { language, local, Local, minutesLeft, scores, startVersion, Version, versionFor } from '../../../learn';
+import { catalogue, CatalogueItem, language, local, Local, minutesLeft, scores, startVersion, Version, versionFor } from '../../../learn';
 import { colors, fonts, type } from '../../../theme';
 
 /**
@@ -19,6 +19,8 @@ export default function Contents() {
   const [p, setP] = useState<Local | null>(null);
   const [updated, setUpdated] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [others, setOthers] = useState<CatalogueItem[]>([]);
+  const [openAnswer, setOpenAnswer] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -26,6 +28,7 @@ export default function Contents() {
       setV(r.data);
       setUpdated(r.updated);
       setP(await local(r.data.versionId));
+      catalogue(await language()).then((c) => setOthers(c.data.filter((x) => x.id !== r.data.productId))).catch(() => undefined);
     } catch (e) {
       setError((e as ApiError).message);
     }
@@ -77,6 +80,17 @@ export default function Contents() {
       actions={<Button label={action} onPress={() => sc.finished ? router.push(`/learn/finish/${v.versionId}`) : open(target!.position)} />}>
       <CategoryBanner category={v.category} height={140} rounded />
       {!!v.summary && <Body>{v.summary}</Body>}
+      {v.threePoints.length > 0 && (
+        <View style={s.glance}>
+          <Text style={s.glanceTitle}>At a glance</Text>
+          {v.threePoints.map((t) => (
+            <View key={t} style={s.glancePoint}>
+              <View style={s.glanceDot} />
+              <Text style={[type.body, { flex: 1 }]}>{t}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       <ScoreChips s={sc} extra={sc.finished ? undefined : `about ${minutesLeft(sc)} min left`} />
       {updated && (
         <Note icon="info">
@@ -101,12 +115,66 @@ export default function Contents() {
           <View style={s.list}>{optional.map(row)}</View>
         </>
       )}
+      <Text style={s.section}>QUICK ANSWERS</Text>
+      <View style={s.list}>
+        {keyFacts.filter((c) => c.body || c.points.length > 0).map((c) => {
+          const on = openAnswer === c.id;
+          return (
+            <View key={c.id} style={s.faq}>
+              <Pressable style={s.faqHead} onPress={() => setOpenAnswer(on ? null : c.id)} accessibilityRole="button"
+                accessibilityState={{ expanded: on }} accessibilityLabel={`${c.title}. ${on ? 'Hide' : 'Show'} the answer`}>
+                <Text style={s.faqQuestion}>{c.title}</Text>
+                <Text style={s.faqPlus}>{on ? '–' : '+'}</Text>
+              </Pressable>
+              {on && (
+                <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 6 }}>
+                  {!!c.body && <Text style={type.body}>{c.body}</Text>}
+                  {c.points.map((pt, i) => (
+                    <Text key={i} style={type.body}>{pt.label ? `${pt.label}: ` : ''}{pt.text}</Text>
+                  ))}
+                  {!!c.clauseRef && <Text style={type.small}>{c.clauseRef}</Text>}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
       {v.hasPolicyWording && <TextLink label="Read the full policy wording" onPress={() => router.push(`/learn/wording/${v.versionId}`)} />}
+      {others.length > 0 && (
+        <>
+          <Text style={s.section}>OTHER COVERS</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+            {others.map((o) => (
+              <Pressable key={o.id} style={s.related} accessibilityRole="button" onPress={() => router.push(`/learn/product/${o.id}`)}
+                accessibilityLabel={`${o.title}, ${categoryName(o.category)}`}>
+                <CategoryBanner category={o.category} height={90} />
+                <View style={{ padding: 12, gap: 4 }}>
+                  <Text style={s.relatedName} numberOfLines={1}>{o.title}</Text>
+                  {!!o.summary && <Text style={type.small} numberOfLines={2}>{o.summary}</Text>}
+                  <Text style={s.relatedLink}>Read about this cover</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      )}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
+  glance: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: 14, gap: 8 },
+  glanceTitle: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 0.6, color: colors.primary },
+  glancePoint: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  glanceDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary, marginTop: 7 },
+  faq: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  faqHead: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  faqQuestion: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  faqPlus: { fontFamily: fonts.bold, fontSize: 22, color: colors.primary, width: 22, textAlign: 'center' },
+  related: { width: 230, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  relatedName: { fontFamily: fonts.heading, fontSize: 15, color: colors.orange },
+  relatedLink: { fontFamily: fonts.bold, fontSize: 13, color: colors.accent, marginTop: 2 },
   section: { ...type.small, fontFamily: fonts.extrabold, letterSpacing: 0.4 },
   list: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10,
