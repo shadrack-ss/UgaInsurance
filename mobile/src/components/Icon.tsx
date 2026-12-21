@@ -42,3 +42,21 @@ export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; 
     </Svg>
   );
 }
+
+/** The filled icons used on benefit tiles: solid shapes, drawn in one colour (white on a solid circle). */
+export type SolidIconName = 'heart' | 'clock' | 'people' | 'shield' | 'umbrella' | 'cross';
+
+export function SolidIcon({ name, size = 28, color = '#ffffff' }: { name: SolidIconName; size?: number; color?: string }) {
+  const f = { fill: color };
+  const line = { stroke: color, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {name === 'heart' && <Path {...f} d="M12 21.3 10.6 20C5.4 15.3 2 12.2 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.7-3.4 6.8-8.6 11.5z" />}
+      {name === 'clock' && (<><Circle cx={12} cy={12} r={10} {...f} /><Path d="M12 6.5V12l3.8 2.3" stroke="#0f2a2e" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.65} /></>)}
+      {name === 'people' && (<><Circle cx={9} cy={8} r={3.6} {...f} /><Path {...f} d="M2 20.5C2 17 5.1 14.2 9 14.2s7 2.8 7 6.3z" /><Circle cx={17.5} cy={9} r={2.8} {...f} /><Path {...f} d="M17.5 14.2c2.8 0 5 1.9 5 4.8v1.5H18c0-2.2-.7-4.1-2-5.4.4-.5 1-.9 1.5-.9z" /></>)}
+      {name === 'shield' && (<><Path {...f} d="M12 2 20 5v6.2c0 5-3.4 9.3-8 10.8-4.6-1.5-8-5.8-8-10.8V5z" /><Path d="m8.3 12.2 2.7 2.7 4.8-5.3" stroke="#0f2a2e" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.65} /></>)}
+      {name === 'umbrella' && (<><Path {...f} d="M12 3C6.5 3 2.5 7 2.2 12h19.6C21.5 7 17.5 3 12 3z" /><Path {...line} d="M12 12v6.2a2.3 2.3 0 0 0 4.6 0" /></>)}
+      {name === 'cross' && <Path {...f} d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z" />}
+    </Svg>
+  );
+}

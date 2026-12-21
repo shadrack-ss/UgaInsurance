@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ApiError } from '../../../api';
-import { Icon, IconName } from '../../../components/Icon';
+import { Icon, SolidIcon, SolidIconName } from '../../../components/Icon';
 import { CategoryBanner, categoryName, ScoreChips } from '../../../components/learn';
 import { Body, Button, Note, Screen, TextLink } from '../../../components/ui';
 import { catalogue, CatalogueItem, language, local, Local, minutesLeft, scores, startVersion, Version, versionFor } from '../../../learn';
@@ -111,7 +111,7 @@ export default function Contents() {
             {benefits.map((b, i) => (
               <View key={i} style={{ width, paddingHorizontal: 20 }}>
                 <View style={s.benefit} accessible accessibilityLabel={`${b.label}. ${b.text}. ${i + 1} of ${benefits.length}`}>
-                  <View style={s.benefitIcon}><Icon name={benefitIcon(`${b.label} ${b.text}`)} size={28} color={colors.primary} /></View>
+                  <View style={[s.benefitIcon, { backgroundColor: benefitIcon(`${b.label} ${b.text}`).bg }]}><SolidIcon name={benefitIcon(`${b.label} ${b.text}`).name} size={30} /></View>
                   <Text style={s.benefitLabel}>{b.label}</Text>
                   <Text style={[type.body, { textAlign: 'center' }]}>{b.text}</Text>
                 </View>
@@ -197,14 +197,17 @@ export default function Contents() {
   );
 }
 
-/** A simple icon for a benefit, chosen from its words. The words carry the meaning: the icon only helps the eye find it. */
-function benefitIcon(words: string): IconName {
+/**
+ * A solid icon and colour for a benefit, chosen from its words. The words carry the meaning: the icon only helps the
+ * eye find it, so a wrong guess is harmless and the default is a shield.
+ */
+function benefitIcon(words: string): { name: SolidIconName; bg: string } {
   const w = words.toLowerCase();
-  if (/medical|treatment|hospital|injur|health/.test(w)) return 'heart';
-  if (/week|time|work|day|month/.test(w)) return 'clock';
-  if (/passenger|family|people|person|child|spouse/.test(w)) return 'people';
-  if (/death|died|funeral/.test(w)) return 'umbrella';
-  return 'shield';
+  if (/medical|treatment|hospital|injur|health/.test(w)) return { name: 'cross', bg: '#c2362b' };
+  if (/week|time|work|income|month/.test(w)) return { name: 'clock', bg: colors.accent };
+  if (/passenger|family|people|person|child|spouse/.test(w)) return { name: 'people', bg: '#2f6fb3' };
+  if (/death|died|funeral/.test(w)) return { name: 'umbrella', bg: colors.ink };
+  return { name: 'shield', bg: colors.primary };
 }
 
 const s = StyleSheet.create({
@@ -213,7 +216,7 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
   dotOn: { width: 22, backgroundColor: colors.primary },
-  benefitIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  benefitIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   benefitLabel: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink, textAlign: 'center' },
   glance: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: 14, gap: 8 },
   glanceTitle: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 0.6, color: colors.primary },
