@@ -13,12 +13,6 @@ import { colors, fonts, type } from '../../theme';
 
 type Row = CatalogueItem & { resume: string | null; onPhone: boolean };
 
-function greeting(name: string | undefined): string {
-  const h = new Date().getHours();
-  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  return name ? `${part}, ${name}` : part;
-}
-
 /**
  * Figma 01 · Products (Learn), with 01h/01m/01p category filters and 01o offline. Anyone can
  * browse without an account (FR-A-02); products are listed by category (FR-L-01).
@@ -77,7 +71,6 @@ export default function Products() {
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={s.content}>
-        <Text style={s.greeting}>{greeting(me?.firstName)}</Text>
         <Text style={type.title} accessibilityRole="header">Understand your cover</Text>
 
         {offline && (
@@ -168,7 +161,6 @@ const PHOTO_HEIGHT = 170;
 
 const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 18 },
-  greeting: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textMuted },
   offline: { flexDirection: 'row', gap: 12, backgroundColor: '#fbeedf', borderRadius: 12, padding: 14, alignItems: 'flex-start' },
   offlineText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.ink },
   filter: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 8 },
