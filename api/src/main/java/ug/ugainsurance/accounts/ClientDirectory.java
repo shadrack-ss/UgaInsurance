@@ -29,6 +29,18 @@ public class ClientDirectory {
         }
     }
 
+    /** One line of a staff search: enough to pick the right person, with the phone still masked. */
+    public record Found(UUID id, String name, String maskedPhone, String status) {
+    }
+
+    /** Everything staff may see once they have given a reason: the full phone, the ID still masked. */
+    public record Detail(UUID id, String name, String phone, String language, String maskedNationalId, boolean hasNationalId,
+                         String status, java.time.OffsetDateTime registeredAt) {
+    }
+
+    /** Most people a search returns; a longer list means the search was too loose. */
+    static final int SEARCH_LIMIT = 25;
+
     private final ClientRepository clients;
     private final FieldCipher cipher;
 
@@ -42,6 +54,36 @@ public class ClientDirectory {
         return clients.findById(clientId)
                 .filter(c -> c.getInsurerId().equals(InsurerContext.require()))
                 .map(this::person);
+    }
+
+    /** Finds registered clients by part of a name or of a phone number, as the staff search needs. */
+    @Transactional(readOnly = true)
+    public java.util.List<Found> search(String text) {
+        String q = text == null ? "" : text.trim().toLowerCase();
+        String digits = q.replaceAll("\\D", "");
+        String phone = digits.length() >= 3 ? "%" + digits + "%" : "no-phone-match";
+        return clients.search(InsurerContext.require(), "%" + q + "%", phone, org.springframework.data.domain.PageRequest.of(0, SEARCH_LIMIT))
+                .stream().map(c -> new Found(c.getId(), (nz(c.getFirstName()) + " " + nz(c.getSurname())).trim(),
+                        Phones.masked(c.getPhone()), c.getStatus())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Detail> detail(UUID clientId) {
+        return clients.findById(clientId).filter(c -> c.getInsurerId().equals(InsurerContext.require())).map(c -> new Detail(c.getId(),
+                (nz(c.getFirstName()) + " " + nz(c.getSurname())).trim(), c.getPhone(), c.getLanguage(),
+                c.getNationalIdEnc() == null ? null : mask(cipher.decrypt(c.getNationalIdEnc())), c.getNationalIdEnc() != null,
+                c.getStatus(), c.getCreatedAt()));
+    }
+
+    /** The whole National ID number. Callers must have asked for a reason first and written the log (FR-S-12). */
+    @Transactional(readOnly = true)
+    public Optional<String> fullNationalId(UUID clientId) {
+        return clients.findById(clientId).filter(c -> c.getInsurerId().equals(InsurerContext.require()))
+                .filter(c -> c.getNationalIdEnc() != null).map(c -> cipher.decrypt(c.getNationalIdEnc()));
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
     }
 
     /** Checks and stores a National ID number encrypted; returns it masked. */

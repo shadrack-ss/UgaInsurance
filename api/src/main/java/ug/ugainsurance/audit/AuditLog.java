@@ -37,13 +37,15 @@ import java.util.UUID;
 public class AuditLog {
 
     private final AuditEventRepository events;
+    private final ug.ugainsurance.audit.infrastructure.RecordViewRepository views;
     private final JdbcTemplate jdbc;
     private final JsonMapper canonicalJson = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
             .build();
 
-    public AuditLog(AuditEventRepository events, JdbcTemplate jdbc) {
+    public AuditLog(AuditEventRepository events, ug.ugainsurance.audit.infrastructure.RecordViewRepository views, JdbcTemplate jdbc) {
         this.events = events;
+        this.views = views;
         this.jdbc = jdbc;
     }
 
@@ -84,10 +86,37 @@ public class AuditLog {
     }
 
     /**
-     * Recomputes the chain for one insurer. Returns the id of the first row that does not match,
-     * or null when the whole chain is intact.
+     * Writes that a staff member opened a client's record, with the reason they gave (FR-S-12, SDD 3.7.5). The row
+     * is {@code record_view}; an audit event is written too so the one chain shows it with everything else.
      */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void recordView(Actor actor, UUID clientId, String reason, boolean fullIdShown) {
+        ug.ugainsurance.audit.domain.RecordView v = new ug.ugainsurance.audit.domain.RecordView();
+        v.setInsurerId(InsurerContext.require());
+        v.setStaffId(actor.id());
+        v.setClientId(clientId);
+        v.setReason(reason);
+        v.setFullIdShown(fullIdShown);
+        views.save(v);
+        record(actor, fullIdShown ? "client_full_id_viewed" : "client_record_opened", "clients", clientId, Map.of("reason", reason));
+    }
+
+    /** The last people to open this client's record, newest first. */
+    public record View(UUID staffId, String reason, boolean fullIdShown, java.time.OffsetDateTime at) {
+    }
+
     @Transactional(readOnly = true)
+    public java.util.List<View> viewsOf(UUID clientId) {
+        return views.findTop20ByInsurerIdAndClientIdOrderByViewedAtDesc(InsurerContext.require(), clientId).stream()
+                .map(v -> new View(v.getStaffId(), v.getReason(), Boolean.TRUE.equals(v.getFullIdShown()), v.getViewedAt())).toList();
+    }
+
+    /** True when this person opened the record (with a reason) since the time given. */
+    @Transactional(readOnly = true)
+    public boolean openedSince(Actor actor, UUID clientId, java.time.OffsetDateTime since) {
+        return views.existsByInsurerIdAndStaffIdAndClientIdAndViewedAtAfter(InsurerContext.require(), actor.id(), clientId, since);
+    }
+
     /** A recorded event as other modules read it. */
     public record Entry(UUID id, String action, String actorType, UUID actorId, String entity, UUID entityId,
                         Map<String, Object> details, java.time.OffsetDateTime at) {
@@ -101,6 +130,11 @@ public class AuditLog {
                         e.getDetails(), e.getAt())).toList();
     }
 
+    /**
+     * Recomputes the chain for one insurer. Returns the id of the first row that does not match,
+     * or null when the whole chain is intact.
+     */
+    @Transactional(readOnly = true)
     public UUID verify(UUID insurerId) {
         String expectedPrev = null;
         List<AuditEvent> chain = events.findByInsurerIdOrderBySeqAsc(insurerId);

@@ -99,6 +99,24 @@ public class ClaimsDesk {
         this.outcomes = outcomes;
     }
 
+    /** One claim in a client's record: the health details stay hidden from staff without the permission (FR-S-18). */
+    public record ClientLine(UUID id, String claimNo, String typeLabel, String status, String stage, boolean healthHidden,
+                             OffsetDateTime reportedAt) {
+    }
+
+    /** Every claim a client has made, newest first, for the client record (FR-S-12). */
+    @Transactional(readOnly = true)
+    public List<ClientLine> forClient(Actor actor, UUID clientId) {
+        boolean sees = health.canSee(actor);
+        return claims.findByClientIdOrderByReportedAtDesc(clientId).stream()
+                .filter(c -> c.getInsurerId().equals(InsurerContext.require()))
+                .map(c -> {
+                    boolean hidden = Boolean.TRUE.equals(c.getHasHealth()) && !sees;
+                    return new ClientLine(c.getId(), c.getClaimNo(), hidden ? "Health claim" : typeLabel(c), c.getStatus(),
+                            staffStage(c.getStatus()), hidden, c.getReportedAt());
+                }).toList();
+    }
+
     /** Open claims oldest first; "decided" shows the last 30 days (Figma 70). */
     @Transactional(readOnly = true)
     public List<QueueRow> queue(Actor actor, String view) {
