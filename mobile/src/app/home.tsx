@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { api, ApiError, Me } from '../api';
 import { longDate, ugx } from '../apply';
@@ -78,34 +78,12 @@ export default function Home() {
 
   const due = policies.filter((p) => p.amountDueUgx != null && p.amountDueUgx > 0);
   const open = claimRows.filter((c) => !['paid', 'closed', 'declined'].includes(c.status));
-  const next = reading.find((r) => !r.finished);
 
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={{ paddingBottom: 28, gap: 22 }}>
-        {/* Hero: a picture, one line, one button. The shade is heavy at the bottom so the words are always readable. */}
-        <View style={st.hero}>
-          <Image source={require('../../assets/onboarding.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover"
-            accessibilityLabel="A family with an insurance agent outside their home" />
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <Defs>
-              <LinearGradient id="heroShade" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.ink} stopOpacity="0.15" />
-                <Stop offset="0.4" stopColor={colors.ink} stopOpacity="0.6" />
-                <Stop offset="1" stopColor={colors.ink} stopOpacity="0.95" />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100" height="100" fill="url(#heroShade)" />
-          </Svg>
-          <View style={st.heroBody}>
-            <Text style={st.heroSmall}>{greeting(me?.firstName)}</Text>
-            <Text style={st.heroTitle}>{next ? 'Pick up where you stopped' : 'Understand your cover before you sign'}</Text>
-            <Pressable style={st.heroButton} accessibilityRole="button"
-              onPress={() => router.push(next ? `/learn/product/${next.id}` : '/learn')}>
-              <Text style={st.heroButtonText}>{next ? `Continue ${next.title}` : 'Start reading'}</Text>
-            </Pressable>
-          </View>
-        </View>
+        <Text style={[st.heroSmall, st.pad, { color: colors.textMuted }]}>{greeting(me?.firstName)}</Text>
+        <Hero products={products} reading={reading} />
 
         <View style={st.pad}>
           {error && <Note tone="error" icon="info">{error}</Note>}
@@ -182,6 +160,81 @@ export default function Home() {
   );
 }
 
+/**
+ * The hero: a slider of the insurer's covers, one picture and one button each. The button says what the person should
+ * do with that cover: continue if they have started it, read again if they finished, otherwise start reading. It
+ * moves only when the person swipes (a slide that changes by itself is hard to use with a screen reader or a shaky
+ * thumb), and the dots show where they are.
+ */
+function Hero({ products, reading }: { products: CatalogueItem[]; reading: Reading[] }) {
+  const { width } = useWindowDimensions();
+  const [at, setAt] = useState(0);
+  const slide = width - 40;
+  const step = slide + 12;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / step));
+  if (products.length === 0) {
+    return (
+      <View style={[st.hero, { width: slide, marginHorizontal: 20 }]}>
+        <Image source={require('../../assets/onboarding.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Shade id="heroNone" />
+        <View style={st.heroBody}>
+          <Text style={st.heroTitle}>Understand your cover before you sign</Text>
+          <Pressable style={st.heroButton} accessibilityRole="button" onPress={() => router.push('/learn')}>
+            <Text style={st.heroButtonText}>Start reading</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onScroll={onScroll}
+        scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} accessibilityLabel="Covers to read about">
+        {products.map((p) => {
+          const r = reading.find((x) => x.id === p.id);
+          const label = r ? (r.finished ? 'Read it again' : 'Continue reading') : 'Read about this cover';
+          return (
+            <View key={p.id} style={[st.hero, { width: slide }]}>
+              <CategoryBanner category={p.category} height={250} />
+              <View style={StyleSheet.absoluteFill}><Shade id={`hero-${p.id}`} /></View>
+              <View style={st.heroBody}>
+                <Text style={st.heroSmall}>{categoryName(p.category)}</Text>
+                <Text style={st.heroTitle}>{p.title}</Text>
+                {!!p.summary && <Text style={st.heroSummary} numberOfLines={2}>{p.summary}</Text>}
+                <Pressable style={st.heroButton} accessibilityRole="button" accessibilityLabel={`${label}: ${p.title}`}
+                  onPress={() => router.push(`/learn/product/${p.id}`)}>
+                  <Text style={st.heroButtonText}>{label}</Text>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
+      </ScrollView>
+      {products.length > 1 && (
+        <View style={st.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {products.map((p, i) => <View key={p.id} style={[st.dot, i === at && st.dotOn]} />)}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A dark shade that is heaviest at the bottom, so white words are always readable over any picture. */
+function Shade({ id }: { id: string }) {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={colors.ink} stopOpacity="0.1" />
+          <Stop offset="0.35" stopColor={colors.ink} stopOpacity="0.55" />
+          <Stop offset="1" stopColor={colors.ink} stopOpacity="0.95" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 /** A titled block of the page; "bleed" lets a horizontal scroller run to the screen edge. */
 function Section({ title, action, children, bleed }: {
   title: string; action?: { label: string; onPress: () => void }; children: React.ReactNode; bleed?: boolean;
@@ -216,8 +269,12 @@ function Tile({ icon, title, text, action, onPress, tone }: {
 
 const st = StyleSheet.create({
   pad: { paddingHorizontal: 20, gap: 10 },
-  hero: { height: 250, marginHorizontal: 20, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.ink, justifyContent: 'flex-end' },
+  hero: { height: 250, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.ink, justifyContent: 'flex-end' },
   heroBody: { padding: 18, gap: 6 },
+  heroSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.9)' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
+  dotOn: { width: 20, backgroundColor: colors.primary },
   heroSmall: { fontFamily: fonts.semibold, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
   heroTitle: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 31, color: '#ffffff' },
   heroButton: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: '#ffffff', borderRadius: 999, paddingHorizontal: 18, minHeight: 44, justifyContent: 'center' },
