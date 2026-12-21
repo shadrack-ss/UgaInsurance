@@ -154,6 +154,30 @@ limit (UGX 2,000,000 in the demo) the claim stays *Under assessment* until a cla
 by mobile money comes later: the manager marks an approved claim as paid with a reference. The
 demo claim types and checklists are in `R__dev_seed_claims.sql`.
 
+## Days 8 to 10: follow-up, operations and the finish
+
+Day 8 added the offline claim draft (kept encrypted on the phone and sent when the signal returns), the stage
+tracker with written reasons, and follow-up jobs for late instalments and unanswered prompts. Day 9 added the
+staff operations screens: **Clients** (every opening of a record needs a reason), **Audit log**, **Export** (CSV
+for the core system), **Team** (roles, limits, the health permission), **Staff sign-in**, **Payments** (failed
+payments, money that matched nothing, policies by state), **Complaints**, **Data requests**, and editing of
+payment rules and claim types on **Setup → Products**. Anything that changes who may do what needs a second
+administrator in **Approvals**. Module notes are in [docs/modules/](docs/modules/).
+
+Day 10 added one test that runs the whole demo through the API
+([FullJourneyTests](api/src/test/java/ug/ugainsurance/journey/FullJourneyTests.java)), a demo seed for the staff
+screens (`api/src/main/resources/db/dev/R__dev_seed_demo.sql`), the demo script ([DEMO.md](DEMO.md)) and a count
+of the requirements delivered:
+
+```bash
+python3 scripts/must-count.py
+```
+
+It reads Appendix A of the plan and prints the Musts delivered in full, in part and later. Today: **53 of 58
+functional Musts** in full, 4 partial (push messages, the messages/FAQ/branding screens, refunds, staff invites
+through Keycloak) and 1 later (renewal offers); **21 of 26** non-functional and interface Musts, the rest being
+measured or user-tested after the deadline.
+
 ## API conventions
 - Every `/v1` request belongs to an insurer: send `X-Insurer: <code>` (dev default: `demo`).
 - Errors share one shape: `{ "code": "...", "message": "...", "field": "..." }` (plus RFC 9457 fields).
