@@ -2,7 +2,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError, Me } from '../../api';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Icon } from '../../components/Icon';
 import { CategoryBanner, categoryName, TabScreen } from '../../components/learn';
 import { Button, Note } from '../../components/ui';
@@ -126,21 +125,7 @@ export default function Products() {
               style={({ pressed }) => [s.product, off && { opacity: 0.55 }, pressed && { opacity: 0.9 }]}
               accessibilityRole="button" accessibilityState={{ disabled: off }}
               accessibilityLabel={`${p.title}, ${categoryName(p.category)}, ${p.businessClass === 'life' ? 'life' : 'general'} insurance${off ? ', needs internet' : ''}`}>
-              <View style={StyleSheet.absoluteFill}>
-                <CategoryBanner category={p.category} height={CARD_HEIGHT} />
-              </View>
-              <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-                <Defs>
-                  <LinearGradient id={`shade-${p.id}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={colors.ink} stopOpacity="0" />
-                    <Stop offset="0.2" stopColor={colors.ink} stopOpacity="0.1" />
-                    <Stop offset="0.45" stopColor={colors.ink} stopOpacity="0.72" />
-                    <Stop offset="0.7" stopColor={colors.ink} stopOpacity="0.88" />
-                    <Stop offset="1" stopColor={colors.ink} stopOpacity="0.96" />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100" height="100" fill={`url(#shade-${p.id})`} />
-              </Svg>
+              <CategoryBanner category={p.category} height={PHOTO_HEIGHT} />
               <View style={s.productBody}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
                   <View style={{ flex: 1, gap: 2 }}>
@@ -150,7 +135,7 @@ export default function Products() {
                       {off ? 'Needs internet' : p.resume ?? `${p.keyFactCards} key-fact cards · ${p.checks} quick checks`}
                     </Text>
                   </View>
-                  <View style={s.go}><Icon name="next" size={20} color="#ffffff" /></View>
+                  <View style={s.go}><Icon name="next" size={20} color={colors.primary} /></View>
                 </View>
               </View>
             </Pressable>
@@ -172,7 +157,8 @@ export default function Products() {
   );
 }
 
-const CARD_HEIGHT = 240;
+/** The photo sits above the words, so the words are always on a plain background and easy to read (NFR-U-03). */
+const PHOTO_HEIGHT = 130;
 
 const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 18 },
@@ -182,11 +168,11 @@ const s = StyleSheet.create({
   filter: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 8 },
   filterOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   filterText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
-  product: { height: CARD_HEIGHT, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.ink, justifyContent: 'flex-end' },
-  productBody: { padding: 16 },
-  productTitle: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 27, color: '#ffffff' },
-  productSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
-  productMeta: { fontFamily: fonts.semibold, fontSize: 12, color: 'rgba(255,255,255,0.72)', marginTop: 6 },
-  go: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  product: { borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  productBody: { padding: 14 },
+  productTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.ink },
+  productSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text, marginTop: 2 },
+  productMeta: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted, marginTop: 6 },
+  go: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   account: { gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface },
 });
