@@ -34,6 +34,11 @@ public class PolicyCancellation implements ApprovalHandler {
                          java.time.OffsetDateTime pausedAt, boolean cancelRequested) {
     }
 
+    /** One policy in the staff list by state (FR-S-15). */
+    public record InState(UUID id, String number, String productTitle, String client, String status,
+                          java.time.OffsetDateTime since) {
+    }
+
     private final PolicyRepository policies;
     private final Policies lifecycle;
     private final Approvals approvals;
@@ -60,6 +65,23 @@ public class PolicyCancellation implements ApprovalHandler {
                 .map(p -> new Behind(p.getId(), p.getNumber(), content.terms(p.getProductId()).map(t -> t.title()).orElse("Cover"),
                         clients.find(p.getClientId()).map(ClientDirectory.Person::fullName).orElse("Client"), p.getStatus(),
                         p.getGraceUntil(), p.getPausedAt(), asked.contains(p.getId()))).toList();
+    }
+
+    /**
+     * Policies in one state, oldest change first, so a person can see what has been waiting (FR-S-15). Any staff role
+     * that handles policies may look; clients' names are shown, nothing more.
+     */
+    @Transactional(readOnly = true)
+    public List<InState> inState(Actor actor, String status) {
+        Roles.require(actor, Roles.FINANCE_OFFICER, Roles.ADMINISTRATOR, Roles.UNDERWRITER, Roles.CLAIMS_MANAGER, Roles.COMPLIANCE_OFFICER);
+        if (!java.util.Set.of("awaiting_payment", "active", "grace_period", "paused", "cancelled", "expired").contains(status)) {
+            throw ApiException.badRequest("invalid_state", "Unknown policy state", "status");
+        }
+        return policies.findByInsurerIdAndStatusInOrderByUpdatedAtAsc(InsurerContext.require(), Set.of(status)).stream()
+                .limit(200)
+                .map(p -> new InState(p.getId(), p.getNumber(), content.terms(p.getProductId()).map(t -> t.title()).orElse("Cover"),
+                        clients.find(p.getClientId()).map(ClientDirectory.Person::fullName).orElse("Client"), p.getStatus(), p.getUpdatedAt()))
+                .toList();
     }
 
     public void request(Actor actor, UUID policyId, String reason) {

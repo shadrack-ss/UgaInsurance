@@ -41,6 +41,12 @@ class PolicyCancellationController {
         return cancellation.behind(actor.require());
     }
 
+    @GetMapping("/v1/staff/policies")
+    @Operation(summary = "Policies in one state, such as active or grace_period (FR-S-15)")
+    List<PolicyCancellation.InState> inState(@org.springframework.web.bind.annotation.RequestParam String status) {
+        return cancellation.inState(actor.require(), status);
+    }
+
     @PostMapping("/v1/staff/policies/{id}/cancel")
     @Operation(summary = "Ask to cancel a policy behind on payment; a second person must agree in Approvals (FR-M-06)")
     void cancel(@PathVariable UUID id, @RequestBody CancelInput in) {

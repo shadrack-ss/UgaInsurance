@@ -3,6 +3,28 @@ import { api, ApiError, date, ugx } from '../api'
 import type { FailedPayment, FinanceSummary, UnmatchedPayment } from '../api'
 import type { StaffMe } from '../auth'
 
+type PolicyInState = { id: string; number: string; productTitle: string; client: string; status: string; since: string }
+const STATES: Record<string, string> = { active: 'Active', awaiting_payment: 'Waiting for first payment', grace_period: 'In grace period',
+  paused: 'Paused', cancelled: 'Cancelled', expired: 'Expired' }
+
+/** Policies in one state, oldest change first (FR-S-15). */
+function PoliciesByState() {
+  const [status, setStatus] = useState('active')
+  const [rows, setRows] = useState<PolicyInState[]>([])
+  useEffect(() => { api<PolicyInState[]>('GET', `/staff/policies?status=${status}`).then(setRows).catch(() => setRows([])) }, [status])
+  return (
+    <section className="panel-card">
+      <h3>Policies by state</h3>
+      <label>State <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      {rows.length === 0 ? <p className="muted">None.</p> : (
+        <table className="table"><thead><tr><th>Policy</th><th>Cover</th><th>Client</th><th>Since</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.id}><td>{r.number}</td><td>{r.productTitle}</td><td>{r.client}</td><td>{date(r.since)}</td></tr>)}</tbody></table>
+      )}
+    </section>
+  )
+}
+
 /**
  * Finance (FR-S-16): what came in, which payments failed or timed out, and money that matched no payment. Unmatched
  * money is never dropped: a person matches it to a policy (the amount must be what is due, and the client gets a
@@ -67,6 +89,7 @@ export function Finance({ me }: { me: StaffMe }) {
             ))}</tbody></table>
         )}
       </section>
+      <PoliciesByState />
     </div>
   )
 }

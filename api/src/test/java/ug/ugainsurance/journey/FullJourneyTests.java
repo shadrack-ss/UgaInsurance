@@ -160,6 +160,12 @@ class FullJourneyTests {
         answer(pay.get("reference").asString(), "approve");
         call(get("/v1/policies/" + policy), null, client).andExpect(jsonPath("$.status").value("active"));
 
+        // FR-S-15 The finance officer finds the policy in the list of active ones; other states are checked too
+        staff(get("/v1/staff/policies?status=active"), null, StaffAuth.ADMINISTRATOR).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + policy + "')].status").value("active"));
+        staff(get("/v1/staff/policies?status=nonsense"), null, StaffAuth.ADMINISTRATOR).andExpect(status().isBadRequest());
+        staff(get("/v1/staff/policies?status=active"), null, StaffAuth.CLAIMS_OFFICER).andExpect(status().isForbidden());
+
         // UC-04 Report a claim
         String when = java.time.LocalDate.now().minusDays(2).toString();
         call(get("/v1/policies/" + policy + "/claim-guide?incidentDate=" + when), null, client)

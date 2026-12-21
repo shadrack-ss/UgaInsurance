@@ -263,7 +263,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 ### Notifications (N)
 | ID | Pri | Requirement (short) | When |
 |---|---|---|---|
-| FR-N-01 | M | SMS + push for payments, due, expiry, claim stages | D8 (Mock SMS + in-app; push Later) |
+| FR-N-01 | M | SMS + push for payments, due, expiry, claim stages | **Partial** D8 (Mock SMS + in-app; push Later) |
 | FR-N-02 | S | Reading reminders | Later |
 | FR-N-03 | S | Policy change announcements | Later |
 | FR-N-04 | M | No sensitive data in SMS; retry twice then in app | D8 |
@@ -290,11 +290,11 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-S-08 | S | Covered / not-covered conflict flags | D3 |
 | FR-S-09 | S | Staff answer questions | Later |
 | FR-S-10 | M | Products, rules, forms, claim types managed from dashboard | **Partial** D3, D5, D9 (messages, FAQ, branding screens Later) |
-| FR-S-11 | M | Staff invites (72 h, start at provider sign-in), roles, limits, health permission; second administrator | D9 (invites through Keycloak) |
+| FR-S-11 | M | Staff invites (72 h, start at provider sign-in), roles, limits, health permission; second administrator | **Partial** D9 (roles, limits, permission with a second administrator; invites are made in Keycloak, not built here) |
 | FR-S-12 | M | Client record with reason logged | D9 |
 | FR-S-13 | M | Data requests with letter; health corrections to a permitted officer | D9 |
 | FR-S-14 | M | Complaints queue and escalation | D9 |
-| FR-S-15 | S | Policies by state | D9 (list filter) |
+| FR-S-15 | S | Policies by state | D10 |
 | FR-S-16 | M | Payments, failed payments, matching, refunds | **Partial** D9 (refunds Later) |
 | FR-S-17 | S | Monthly reports | Later |
 | FR-S-18 | M | Health data defined; only permitted officers see or decide it | D2, D5, D7 |
