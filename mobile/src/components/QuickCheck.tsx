@@ -17,7 +17,8 @@ const TYPE_LABEL: Record<string, string> = {
 /**
  * Figma 03a–03g · Quick check: one tap marks the answer; after a wrong one the right answer is
  * marked with a short explanation and the client carries on (FR-L-05). Only the first answer
- * counts for Understood. Works with no network: the answer travels with the card.
+ * counts for Understood, but after a wrong answer the client can try again to learn it: the retry shows right or
+ * wrong, and leaves the first answer, and so the score, as it was. Works with no network: the answer travels with the card.
  */
 export function QuickCheck({ versionId, card, number, total, earlier, onDone, onBack }: {
   versionId: string; card: CardT; number: number; total: number; earlier?: number;
@@ -25,6 +26,7 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
 }) {
   const check = card.check!;
   const [chosen, setChosen] = useState<number | null>(earlier ?? null);
+  const [retries, setRetries] = useState(0);
   const answered = chosen !== null;
   const right = chosen === check.correctIndex;
 
@@ -69,6 +71,14 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
           <Text style={[type.body, { fontSize: 13, lineHeight: 19 }]}>
             {right ? check.explanation : `The answer is “${check.options[check.correctIndex]}”. ${check.explanation}`}
           </Text>
+          {right && retries > 0 && (
+            <Text style={type.small}>Well done. Your first answer is the one that counts for “Understood”, but now you know it.</Text>
+          )}
+          {!right && (
+            <Pressable style={s.retry} onPress={() => { setChosen(null); setRetries(retries + 1); }} accessibilityRole="button">
+              <Text style={s.retryText}>Try again</Text>
+            </Pressable>
+          )}
         </View></Pop>
       )}
     </Screen>
@@ -76,6 +86,8 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
 }
 
 const s = StyleSheet.create({
+  retry: { alignSelf: 'flex-start', marginTop: 4, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 999, backgroundColor: colors.accent },
+  retryText: { fontFamily: fonts.bold, fontSize: 14, color: '#ffffff' },
   eyebrow: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 1, color: colors.accent },
   option: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12 },
