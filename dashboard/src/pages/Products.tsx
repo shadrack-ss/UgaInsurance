@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, ApiError, date } from '../api'
-import type { ProductRow, Version } from '../api'
+import type { ClaimType, ProductRow, Version } from '../api'
 import type { StaffMe } from '../auth'
 import { Badge } from '../components/Layout'
 
@@ -102,6 +102,42 @@ function Status({ p }: { p: ProductRow }) {
   return <Badge tone="draft">No content yet</Badge>
 }
 
+const slug = (text: string, fallback: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || fallback
+
+/**
+ * The claim types of a product and the documents each asks for (FR-C-01, FR-C-02). A type marked "health details" is
+ * shown only to officers with the health-data permission (FR-S-18); a document marked "taken in the app" must be a
+ * photo with its time and place. Codes are made from the wording when it is saved, and kept after that.
+ */
+function ClaimTypesEditor({ types, onChange }: { types: ClaimType[]; onChange: (t: ClaimType[]) => void }) {
+  const set = (i: number, t: ClaimType) => onChange(types.map((x, j) => (j === i ? t : x)))
+  return (
+    <fieldset><legend>What clients can claim for</legend>
+      {types.map((t, i) => (
+        <div key={i} className="panel-card">
+          <label>What happened (as the client reads it)
+            <input value={t.label} maxLength={100} onChange={(e) => set(i, { ...t, label: e.target.value })} /></label>
+          <label>A line of explanation
+            <input value={t.description} maxLength={200} onChange={(e) => set(i, { ...t, description: e.target.value })} /></label>
+          <label className="inline"><input type="checkbox" checked={t.health} onChange={(e) => set(i, { ...t, health: e.target.checked })} /> Describes an illness, injury or treatment (health details)</label>
+          {t.checklist.map((c, k) => (
+            <div className="row" key={k}>
+              <input aria-label="Document asked for" placeholder="Document, e.g. Death certificate" value={c.label} maxLength={160}
+                onChange={(e) => set(i, { ...t, checklist: t.checklist.map((x, m) => (m === k ? { ...x, label: e.target.value } : x)) })} />
+              <label className="inline"><input type="checkbox" checked={c.required} onChange={(e) => set(i, { ...t, checklist: t.checklist.map((x, m) => (m === k ? { ...x, required: e.target.checked } : x)) })} /> Needed</label>
+              <label className="inline"><input type="checkbox" checked={!!c.photo} onChange={(e) => set(i, { ...t, checklist: t.checklist.map((x, m) => (m === k ? { ...x, photo: e.target.checked } : x)) })} /> Taken in the app</label>
+              <button type="button" className="link" onClick={() => set(i, { ...t, checklist: t.checklist.filter((_, m) => m !== k) })}>Remove</button>
+            </div>
+          ))}
+          <p><button type="button" className="link" onClick={() => set(i, { ...t, checklist: [...t.checklist, { key: '', label: '', kind: 'other', required: true }] })}>Add a document</button>{' '}
+            <button type="button" className="link" onClick={() => onChange(types.filter((_, j) => j !== i))}>Remove this claim type</button></p>
+        </div>
+      ))}
+      <button type="button" className="link" onClick={() => onChange([...types, { code: '', label: '', health: false, description: '', checklist: [] }])}>Add a claim type</button>
+    </fieldset>
+  )
+}
+
 /**
  * Add a product, or change one. A product with live content is client-facing, so a change is
  * sent to compliance with a reason and a date it applies from (FR-S-10).
@@ -112,21 +148,29 @@ function ProductForm({ product, onClose, onSaved }: { product?: ProductRow; onCl
     businessClass: product?.businessClass ?? 'general', claimNoticeDays: product?.claimNoticeDays ?? 30,
   })
   const [freq, setFreq] = useState<string[]>(product?.paymentFrequencies ?? ['yearly'])
+  const [rules, setRules] = useState({ graceDays: product?.graceDays ?? 30, pauseDays: product?.pauseDays ?? 30, cancelAfterDays: product?.cancelAfterDays ?? 90 })
+  const [types, setTypes] = useState<ClaimType[]>(product?.claimTypes ?? [])
   const [reason, setReason] = useState('')
   const [from, setFrom] = useState('')
   const [error, setError] = useState<ApiError | null>(null)
   const [busy, setBusy] = useState(false)
   const live = !!product?.live
+  /** A code or key already given is kept; a new one is made from the wording, once, at save time. */
+  const finished = () => types.map((t, i) => ({
+    ...t, code: t.code || slug(t.label, `type_${i + 1}`),
+    checklist: t.checklist.map((c, k) => ({ ...c, key: c.key || slug(c.label, `doc_${k + 1}`) })),
+  }))
+  const typesOk = types.every((t) => t.label.trim() && t.checklist.every((c) => c.label.trim()))
   async function save() {
     setBusy(true)
     try {
       if (product) {
         await api('PUT', `/staff/products/${product.id}`, {
-          ...f, paymentFrequencies: freq, reason: live ? reason : undefined,
+          ...f, ...rules, claimTypes: finished(), paymentFrequencies: freq, reason: live ? reason : undefined,
           activeFrom: live && from ? new Date(`${from}T00:00:00+03:00`).toISOString() : undefined,
         })
       } else {
-        await api('POST', '/staff/products', { ...f, code: f.code || f.name, paymentFrequencies: freq })
+        await api('POST', '/staff/products', { ...f, ...rules, claimTypes: finished(), code: f.code || f.name, paymentFrequencies: freq })
       }
       onSaved()
     } catch (e) {
@@ -165,13 +209,19 @@ function ProductForm({ product, onClose, onSaved }: { product?: ProductRow; onCl
         </fieldset>
         <label>Days to report a claim<input type="number" min={1} value={f.claimNoticeDays}
           onChange={(e) => setF({ ...f, claimNoticeDays: Number(e.target.value) })} /></label>
+        <fieldset><legend>When instalments are missed (days)</legend>
+          <label className="inline">Grace <input type="number" min={0} max={180} value={rules.graceDays} onChange={(e) => setRules({ ...rules, graceDays: Number(e.target.value) })} /></label>
+          <label className="inline">Paused for <input type="number" min={0} max={365} value={rules.pauseDays} onChange={(e) => setRules({ ...rules, pauseDays: Number(e.target.value) })} /></label>
+          <label className="inline">Cancel after <input type="number" min={0} max={730} value={rules.cancelAfterDays} onChange={(e) => setRules({ ...rules, cancelAfterDays: Number(e.target.value) })} /></label>
+        </fieldset>
+        <ClaimTypesEditor types={types} onChange={setTypes} />
         {live && <>
           <label>Why it changes (the compliance officer reads this)<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
           <label>Applies from (empty: as soon as it is approved)<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         </>}
         {error && <p className="error" role="alert">{error.message}</p>}
         <div className="actions"><button className="secondary" onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={save} disabled={busy || !f.name.trim() || freq.length === 0 || (live && !reason.trim())}>
+          <button className="primary" onClick={save} disabled={busy || !f.name.trim() || freq.length === 0 || !typesOk || (live && !reason.trim())}>
             {!product ? 'Add product' : live ? 'Send for approval' : 'Save'}</button></div>
       </div>
     </div>

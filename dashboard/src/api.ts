@@ -43,8 +43,11 @@ export type PendingChange = {
 export type ProductRow = {
   id: string; code: string; name: string; summary: string | null; category: string; businessClass: string
   claimNoticeDays: number; paymentFrequencies: string[]; live: VersionRef | null; open: VersionRef | null
-  pendingChange: PendingChange | null
+  pendingChange: PendingChange | null; graceDays: number; pauseDays: number; cancelAfterDays: number; claimTypes: ClaimType[]
 }
+
+export type ClaimDocLine = { key: string; label: string; kind: string; required: boolean; photo?: boolean }
+export type ClaimType = { code: string; label: string; health: boolean; description: string; checklist: ClaimDocLine[] }
 
 export type Point = { tone: string; label: string; text: string }
 
