@@ -200,15 +200,19 @@ class LearnTests {
         assertThat(p.get("resumePosition").asInt()).isEqualTo(3);
         assertThat(p.get("finished").asBoolean()).isFalse();
 
-        // A wrong first answer stays wrong: only the first try counts
+        // A wrong first answer is a miss, but a right answer on a redo counts towards Understood
         String answer = "/v1/reading/" + version + "/checks/" + checkMalaria;
         mvc.perform(json(post(answer), Map.of("option", 0), token))
                 .andExpect(jsonPath("$.correct").value(false)).andExpect(jsonPath("$.firstTry").value(true));
         mvc.perform(json(post(answer), Map.of("option", 1), token))
                 .andExpect(jsonPath("$.correct").value(true)).andExpect(jsonPath("$.firstTry").value(false));
         mvc.perform(get("/v1/reading/" + version).header("X-Insurer", "demo").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.understood").value(1))
-                .andExpect(jsonPath("$.firstAnswers." + checkMalaria).value(false));
+                .andExpect(jsonPath("$.understood").value(2))
+                .andExpect(jsonPath("$.firstAnswers." + checkMalaria).value(true));
+        // A wrong answer after a right one takes nothing away
+        mvc.perform(json(post(answer), Map.of("option", 0), token)).andExpect(jsonPath("$.correct").value(false));
+        mvc.perform(get("/v1/reading/" + version).header("X-Insurer", "demo").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.understood").value(2));
     }
 
     @Test

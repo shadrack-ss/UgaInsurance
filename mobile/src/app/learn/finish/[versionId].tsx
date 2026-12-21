@@ -25,7 +25,7 @@ export default function Finish() {
   if (!v || !p) return <Screen title=" "><ActivityIndicator color={colors.primary} accessibilityLabel="Loading" /></Screen>;
   const sc = scores(v, p);
   const unread = sc.keyFactCards - sc.keyFactsRead;
-  // Celebrate only a real achievement: every key card read and every check right the first time
+  // Celebrate only a real achievement: every key card read and every check answered right
   const celebrate = sc.finished && sc.understood === sc.checks;
 
   return (

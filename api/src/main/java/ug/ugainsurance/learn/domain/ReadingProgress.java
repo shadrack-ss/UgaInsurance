@@ -41,6 +41,10 @@ public class ReadingProgress {
     @Column(name = "correct_first")
     private Boolean correctFirst;
 
+    /** True once the check has been answered right on any try: this is what Understood counts. */
+    @Column(name = "correct_ever")
+    private Boolean correctEver;
+
     @NotNull
     @Column(name = "first_seen_at", nullable = false)
     private OffsetDateTime firstSeenAt = OffsetDateTime.now();
@@ -95,6 +99,14 @@ public class ReadingProgress {
 
     public void setCorrectFirst(Boolean correctFirst) {
         this.correctFirst = correctFirst;
+    }
+
+    public Boolean getCorrectEver() {
+        return correctEver;
+    }
+
+    public void setCorrectEver(Boolean correctEver) {
+        this.correctEver = correctEver;
     }
 
     public OffsetDateTime getFirstSeenAt() {

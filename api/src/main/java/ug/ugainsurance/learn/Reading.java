@@ -25,7 +25,7 @@ import ug.ugainsurance.shared.web.ApiException;
  * A signed-in client's reading of one content version (FR-L-03 to FR-L-05, SDD 3.5):
  * <pre>
  * Read       = key-fact cards viewed / key-fact cards in the version (optional cards don't count)
- * Understood = checks answered correctly on the first try, x of y
+ * Understood = checks answered correctly, x of y; a right answer on a redo counts
  * Resume     = the last card viewed
  * </pre>
  * Someone reading without an account keeps the same record on the phone; it is sent here after
@@ -40,7 +40,7 @@ public class Reading {
     public record Answer(UUID checkId, Integer option) {
     }
 
-    /** Cards viewed in the order they were viewed, the card to resume at, and first answers. */
+    /** Cards viewed in the order they were viewed, the card to resume at, and the answers. */
     public record Save(List<UUID> viewed, UUID lastCardId, List<Answer> answers) {
     }
 
@@ -140,9 +140,10 @@ public class Reading {
         int understood = 0;
         for (ClientCard c : withCheck) {
             ReadingProgress r = rows.get(c.id());
-            if (r != null && r.getCorrectFirst() != null) {
-                answers.put(c.check().id(), r.getCorrectFirst());
-                if (r.getCorrectFirst()) {
+            Boolean counted = r == null ? null : r.getCorrectEver() != null ? r.getCorrectEver() : r.getCorrectFirst();
+            if (counted != null) {
+                answers.put(c.check().id(), counted);
+                if (counted) {
                     understood++;
                 }
             }
@@ -163,10 +164,17 @@ public class Reading {
         ClientCard card = cardOfCheck(version, checkId);
         validOption(card, option);
         ReadingProgress row = rows.computeIfAbsent(card.id(), id -> newRow(clientId, id, OffsetDateTime.now()));
+        boolean right = option == card.check().correctIndex();
         if (row.getCorrectFirst() != null) {
-            return false;   // only the first try counts towards Understood
+            // A redo: the first answer is kept as it was, but a right answer now counts towards Understood
+            if (right && !Boolean.TRUE.equals(row.getCorrectEver())) {
+                row.setCorrectEver(true);
+                progress.save(row);
+            }
+            return false;
         }
-        row.setCorrectFirst(option == card.check().correctIndex());
+        row.setCorrectFirst(right);
+        row.setCorrectEver(right);
         progress.save(row);
         return true;
     }

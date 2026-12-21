@@ -16,9 +16,8 @@ const TYPE_LABEL: Record<string, string> = {
 
 /**
  * Figma 03a–03g · Quick check: one tap marks the answer; after a wrong one the right answer is
- * marked with a short explanation and the client carries on (FR-L-05). Only the first answer
- * counts for Understood, but after a wrong answer the client can try again to learn it: the retry shows right or
- * wrong, and leaves the first answer, and so the score, as it was. Works with no network: the answer travels with the card.
+ * marked with a short explanation and the client carries on (FR-L-05). After a wrong answer the client can try
+ * again, and a right answer on a redo counts towards Understood. Works with no network: the answer travels with the card.
  */
 export function QuickCheck({ versionId, card, number, total, earlier, onDone, onBack }: {
   versionId: string; card: CardT; number: number; total: number; earlier?: number;
@@ -33,7 +32,7 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
   async function choose(i: number) {
     if (answered) return;
     setChosen(i);
-    const { first } = await answerCheck(versionId, check.id, i);
+    const { first } = await answerCheck(versionId, check.id, i, check.correctIndex);
     if (first) void recordTime(card.id, 0, i === check.correctIndex);
     // Tell the API straight away when signed in; offline, the answer goes with the next sync
     const t = await token();
@@ -72,7 +71,7 @@ export function QuickCheck({ versionId, card, number, total, earlier, onDone, on
             {right ? check.explanation : `The answer is “${check.options[check.correctIndex]}”. ${check.explanation}`}
           </Text>
           {right && retries > 0 && (
-            <Text style={type.small}>Well done. Your first answer is the one that counts for “Understood”, but now you know it.</Text>
+            <Text style={type.small}>Well done. That now counts towards “Understood”.</Text>
           )}
           {!right && (
             <Pressable style={s.retry} onPress={() => { setChosen(null); setRetries(retries + 1); }} accessibilityRole="button">

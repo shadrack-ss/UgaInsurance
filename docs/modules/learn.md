@@ -9,7 +9,7 @@ and no network (NFR-AV-02).
 ## The rules
 
 - **Read** = key-fact cards viewed ÷ key-fact cards in the version (optional cards do not count).
-  **Understood** = checks right *on the first try*, x of y. **Resume** = the last card viewed.
+  **Understood** = checks answered right, x of y; a right answer on a redo counts (the first answer is also kept, for analytics). **Resume** = the last card viewed.
 - Reading without an account keeps the same record on the phone and sends it after sign-up or log-in.
 - **Analytics** are anonymous: time on each card and check answers against a random device ID, never
   the client, kept 12 months, seen by the content team as totals only. A signed-in client's phone sends

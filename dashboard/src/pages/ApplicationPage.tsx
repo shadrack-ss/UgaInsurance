@@ -143,7 +143,7 @@ export function ApplicationPage({ me }: { me: StaffMe }) {
         <aside className="stack">
           <section className="panel-card">
             <h2>Before applying</h2>
-            <p className="note">{app.reading ? `Read ${app.reading.readPercent}% · understood ${app.reading.understood} of ${app.reading.checks} first try` : 'Read without an account; no score on record'}</p>
+            <p className="note">{app.reading ? `Read ${app.reading.readPercent}% · understood ${app.reading.understood} of ${app.reading.checks}` : 'Read without an account; no score on record'}</p>
           </section>
           {app.canTake && <button className="primary" onClick={() => act('take', {}, 'Assigned to you')}>Take this application</button>}
           {app.canDecide && <Decision app={app} me={me} onQuote={(body) => act('quote', body, 'Quote sent. The client is told by SMS and in the app.')} />}

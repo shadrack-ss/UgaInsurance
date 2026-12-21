@@ -42,7 +42,7 @@ export type Version = {
 };
 export type Wording = { versionId: string; title: string; versionNo: number; text: string };
 
-/** What the phone remembers about one version: cards viewed in order, the resume card, first answers. */
+/** What the phone remembers about one version: cards viewed in order, the resume card, the answers kept. */
 export type Local = { viewed: string[]; last: string | null; answers: Record<string, number>; dirty: boolean };
 
 export type Scores = {
@@ -169,10 +169,19 @@ export async function viewCard(versionId: string, cardId: string): Promise<Local
   return next;
 }
 
-/** Keeps the first answer to a check; later tries do not change Understood (FR-L-04). */
-export async function answerCheck(versionId: string, checkId: string, option: number): Promise<{ local: Local; first: boolean }> {
+/** Keeps the answer to a check: the first one, or the right one once a redo gets it right (FR-L-04). */
+export async function answerCheck(versionId: string, checkId: string, option: number, correctIndex: number): Promise<{ local: Local; first: boolean }> {
   const p = await local(versionId);
-  if (checkId in p.answers) return { local: p, first: false };
+  if (checkId in p.answers) {
+    // A redo: the answer kept is the right one once there is one, so a right answer raises Understood and a wrong one
+    // afterwards takes nothing away
+    if (p.answers[checkId] !== correctIndex && option === correctIndex) {
+      const next = { ...p, answers: { ...p.answers, [checkId]: option }, dirty: true };
+      await setJson(K.progress(versionId), next);
+      return { local: next, first: false };
+    }
+    return { local: p, first: false };
+  }
   const next = { ...p, answers: { ...p.answers, [checkId]: option }, dirty: true };
   await setJson(K.progress(versionId), next);
   return { local: next, first: true };
@@ -200,7 +209,7 @@ export function scores(v: Version, p: Local): Scores {
 
 /**
  * Sends progress not yet saved and takes in progress made on other phones, when signed in.
- * Answers from the API win: it already holds the first try.
+ * Answers from the API win when they are right: it already holds them.
  */
 export async function sync(versionIds: string[]): Promise<void> {
   const t = await token();
@@ -233,8 +242,10 @@ async function merge(versionId: string, server: ServerProgress, keepDirty: boole
   for (const [checkId, correct] of Object.entries(server.firstAnswers)) {
     const check = v?.cards.find((c) => c.check?.id === checkId)?.check;
     if (!check) continue;
-    // The API keeps right or wrong; stand in an answer with the same result
-    answers[checkId] = correct ? check.correctIndex : (check.correctIndex + 1) % check.options.length;
+    // The API keeps right or wrong; stand in an answer with the same result. A right answer on the server always wins,
+    // and a wrong one never replaces an answer the phone already has (it may be a right redo not sent yet).
+    if (correct) answers[checkId] = check.correctIndex;
+    else if (!(checkId in answers)) answers[checkId] = (check.correctIndex + 1) % check.options.length;
   }
   await setJson(K.progress(versionId), {
     viewed, last: p.last ?? server.resumeCardId, answers, dirty: keepDirty ? p.dirty : false,

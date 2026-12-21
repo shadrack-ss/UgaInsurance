@@ -70,19 +70,19 @@ export function ScoreChips({ s, extra, v, p, onGoTo }: {
             {sheet === 'understood' && v && p && (
               <>
                 <Text style={st.sheetTitle}>Understood {s.understood} of {s.checks}</Text>
-                <Text style={type.body}>A check counts when you answer it right the first time. You can try again to learn, but the first answer is the one that counts.</Text>
+                <Text style={type.body}>A check counts once you have answered it right. If you get one wrong, you can try it again and a right answer counts.</Text>
                 {checked.map((c) => {
                   const answered = c.check!.id in p.answers;
                   const right = answered && p.answers[c.check!.id] === c.check!.correctIndex;
                   return (
                     <Pressable key={c.id} style={st.sheetRow} onPress={() => go(c.position)} accessibilityRole="button"
-                      accessibilityLabel={`${c.check!.question}. ${!answered ? 'Not answered yet' : right ? 'Right first time' : 'Not right first time'}`}>
+                      accessibilityLabel={`${c.check!.question}. ${!answered ? 'Not answered yet' : right ? 'Right' : 'Not right yet'}`}>
                       <View style={[st.sheetMark, right && { backgroundColor: colors.primary }, answered && !right && { backgroundColor: colors.danger }]}>
                         {answered && <Icon name={right ? 'check' : 'close'} size={14} color={colors.onPrimary} />}
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={st.sheetRowText}>{c.check!.question}</Text>
-                        <Text style={type.small}>{!answered ? 'Not answered yet' : right ? 'Right first time' : 'Not right first time: read the card again'}</Text>
+                        <Text style={type.small}>{!answered ? 'Not answered yet' : right ? 'Right' : 'Not right yet: read the card and try again'}</Text>
                       </View>
                     </Pressable>
                   );
