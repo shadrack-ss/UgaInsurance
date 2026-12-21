@@ -195,3 +195,15 @@ export type StaffClaim = {
 export const claimTone = (status: string): 'live' | 'back' | 'done' | 'waiting' | 'draft' =>
   status === 'approved' || status === 'paid' ? 'live' : status === 'declined' ? 'back' : status === 'reported' ? 'done'
     : status === 'decline_awaiting_approval' || status === 'documents_requested' ? 'waiting' : 'draft'
+
+// ---- client records (Day 9) ----
+
+export type ClientFound = { id: string; name: string; maskedPhone: string; status: string }
+
+export type ClientRecord = {
+  id: string; name: string; phone: string; language: string; maskedNationalId: string | null; hasNationalId: boolean
+  status: string; registeredAt: string
+  policies: { id: string; number: string; productTitle: string; status: string; sumInsuredUgx: number }[]
+  claims: { id: string; claimNo: string; typeLabel: string; status: string; stage: string; healthHidden: boolean; reportedAt: string }[]
+  recentViews: { staffName: string; reason: string; fullIdShown: boolean; at: string }[]
+}

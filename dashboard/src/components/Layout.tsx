@@ -11,7 +11,7 @@ const ITEMS: Item[] = [
   { to: '/claims', label: 'Claims', icon: 'M8 4h8v3H8zM6 6h12v15H6z', ready: true },
   { to: '/questions', label: 'Questions', icon: 'M4 12a8 8 0 1 1 3 6.2L4 20l1-3.5A8 8 0 0 1 4 12Z' },
   { to: '/complaints', label: 'Complaints', icon: 'M6 21V4h11l-2 4 2 4H6' },
-  { to: '/clients', label: 'Clients', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m5 9a5 5 0 0 0-3-4.6' },
+  { to: '/clients', label: 'Clients', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m5 9a5 5 0 0 0-3-4.6', ready: true },
   { to: '/policies', label: 'Policies', icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z' },
   { to: '/payments', label: 'Payments', icon: 'M3 6h18v12H3zM3 10h18' },
   { to: '/approvals', label: 'Approvals', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', ready: true },
