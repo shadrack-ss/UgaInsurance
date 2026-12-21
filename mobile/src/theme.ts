@@ -10,6 +10,8 @@ export const colors = {
   surface: '#faf8f1',
   border: '#e2ded3',
   accent: '#a04c10',
+  /** A brighter orange for large headings only: 3.3:1 on the page, enough for large text but not for small. */
+  orange: '#d4520a',
   danger: '#a3261b',
   dangerSoft: '#f8e6e3',
   disabled: '#9fbfbb',

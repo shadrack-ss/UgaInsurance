@@ -71,7 +71,7 @@ export default function Products() {
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={s.content}>
-        <Text style={type.title} accessibilityRole="header">Understand your cover</Text>
+        <Text style={[type.title, { color: colors.orange }]} accessibilityRole="header">Understand your cover</Text>
 
         {offline && (
           <View style={s.offline} accessibilityLiveRegion="polite">
@@ -168,7 +168,7 @@ const s = StyleSheet.create({
   filterText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
   product: { borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   productBody: { padding: 14 },
-  productTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, color: colors.ink },
+  productTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, color: colors.orange },
   productSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text, marginTop: 2 },
   productMeta: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted, marginTop: 6 },
   point: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 4 },
