@@ -32,6 +32,7 @@ export default function Reader() {
   const [p, setP] = useState<Local | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [retake, setRetake] = useState(false);
   const opened = useRef<{ id: string; at: number } | null>(null);
 
   useEffect(() => {
@@ -89,8 +90,13 @@ export default function Reader() {
     const withCheck = v.cards.filter((c) => c.check);
     return (
       <QuickCheck versionId={v.versionId} card={current} number={withCheck.indexOf(current) + 1} total={withCheck.length}
-        onBack={() => setChecking(false)}
-        onDone={async () => { setP(await local(v.versionId)); setChecking(false); after(); }} />
+        onBack={() => { setChecking(false); setRetake(false); }}
+        onDone={async () => {
+          setP(await local(v.versionId));
+          setChecking(false);
+          // Done again from the card: stay on the card. Done for the first time: carry on to the next one
+          if (retake) setRetake(false); else after();
+        }} />
     );
   }
   const progress = (index + 1) / v.cards.length;
@@ -136,6 +142,9 @@ export default function Reader() {
         )}
         {!!current.clauseRef && <Text style={type.small}>From the policy: {current.clauseRef}</Text>}
       </View></FadeIn>
+      {current.check && current.check.id in p.answers && (
+        <Button label="Try the quick check again" variant="secondary" onPress={() => { setRetake(true); setChecking(true); }} />
+      )}
       </GlossaryCard>
     </Screen>
   );
