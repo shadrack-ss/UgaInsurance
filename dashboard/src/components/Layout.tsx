@@ -19,7 +19,7 @@ const ITEMS: Item[] = [
   { to: '/content', label: 'Content', icon: 'M5 4h14v12H9l-4 4V4Z', ready: true },
   { to: '/analytics', label: 'Reading analytics', icon: 'M4 20h16M7 16v-5M12 16V8M17 16v-3' },
   { to: '/reports', label: 'Reports', icon: 'M4 20h16M7 16v-3M12 16V9M17 16v-6' },
-  { to: '/audit', label: 'Audit log', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
+  { to: '/audit', label: 'Audit log', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', ready: true },
   { to: '/setup/products', label: 'Setup', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z', ready: true },
 ]
 

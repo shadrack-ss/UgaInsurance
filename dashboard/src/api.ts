@@ -235,3 +235,9 @@ export type DataRequestDetail = {
 }
 
 export const TYPE_LABEL: Record<string, string> = { copy: 'Copy of data', correction: 'Correction', deletion: 'Deletion' }
+
+// ---- audit log (Day 9) ----
+
+export type AuditLine = { seq: number; action: string; actor: string; role: string | null; entity: string; entityId: string | null
+  details: Record<string, unknown>; at: string }
+export type AuditPage = { lines: AuditLine[]; next: number | null }

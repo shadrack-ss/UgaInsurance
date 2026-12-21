@@ -8,6 +8,7 @@ import { Approvals } from './pages/Approvals'
 import { ApplicationPage } from './pages/ApplicationPage'
 import { Applications } from './pages/Applications'
 import { ClaimPage } from './pages/ClaimPage'
+import { Audit } from './pages/Audit'
 import { Clients } from './pages/Clients'
 import { Complaints } from './pages/Complaints'
 import { DataRequests } from './pages/DataRequests'
@@ -147,6 +148,7 @@ function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
           <Route path="applications" element={<Applications me={me} />} />
           <Route path="applications/:id" element={<ApplicationPage me={me} />} />
           <Route path="claims" element={<Claims me={me} />} />
+          <Route path="audit" element={<Audit me={me} />} />
           <Route path="clients" element={<Clients me={me} />} />
           <Route path="complaints" element={<Complaints me={me} />} />
           <Route path="data-requests" element={<DataRequests me={me} />} />

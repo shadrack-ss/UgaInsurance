@@ -117,6 +117,71 @@ public class AuditLog {
         return views.existsByInsurerIdAndStaffIdAndClientIdAndViewedAtAfter(InsurerContext.require(), actor.id(), clientId, since);
     }
 
+    /** One row of a search: what happened, to what, by whom, when. {@code seq} is the cursor for the next page. */
+    public record Found(long seq, UUID id, String action, String actorType, UUID actorId, String role, String entity, UUID entityId,
+                        Map<String, Object> details, OffsetDateTime at) {
+    }
+
+    /** Most rows one search returns; the screen pages with {@code beforeSeq}. */
+    public static final int PAGE = 50;
+
+    /**
+     * Searches the current insurer's log, newest first (FR-S-06). Every filter is optional; {@code beforeSeq} is the
+     * cursor, the smallest seq of the previous page. The text is matched against the action and entity names only,
+     * never the details, so a search cannot be used to probe what a reason said.
+     */
+    @Transactional(readOnly = true)
+    public List<Found> search(String action, String entity, UUID actorId, UUID entityId, OffsetDateTime from, OffsetDateTime to,
+                              Long beforeSeq) {
+        StringBuilder sql = new StringBuilder("select seq, id, action, actor_type, actor_id, role, entity, entity_id, details::text, at "
+                + "from audit_events where insurer_id = ?");
+        List<Object> args = new java.util.ArrayList<>();
+        args.add(InsurerContext.require());
+        if (action != null && !action.isBlank()) {
+            sql.append(" and action ilike ?");
+            args.add("%" + action.trim() + "%");
+        }
+        if (entity != null && !entity.isBlank()) {
+            sql.append(" and entity = ?");
+            args.add(entity.trim());
+        }
+        if (actorId != null) {
+            sql.append(" and actor_id = ?");
+            args.add(actorId);
+        }
+        if (entityId != null) {
+            sql.append(" and entity_id = ?");
+            args.add(entityId);
+        }
+        if (from != null) {
+            sql.append(" and at >= ?");
+            args.add(from);
+        }
+        if (to != null) {
+            sql.append(" and at < ?");
+            args.add(to);
+        }
+        if (beforeSeq != null) {
+            sql.append(" and seq < ?");
+            args.add(beforeSeq);
+        }
+        sql.append(" order by seq desc limit ").append(PAGE);
+        return jdbc.query(sql.toString(), (rs, i) -> new Found(rs.getLong("seq"), rs.getObject("id", UUID.class), rs.getString("action"),
+                rs.getString("actor_type"), rs.getObject("actor_id", UUID.class), rs.getString("role"), rs.getString("entity"),
+                rs.getObject("entity_id", UUID.class), readDetails(rs.getString(9)), rs.getObject("at", OffsetDateTime.class)), args.toArray());
+    }
+
+    private Map<String, Object> readDetails(String text) {
+        if (text == null) {
+            return Map.of();
+        }
+        try {
+            return canonicalJson.readValue(text, new tools.jackson.core.type.TypeReference<Map<String, Object>>() { });
+        } catch (RuntimeException e) {
+            return Map.of();
+        }
+    }
+
     /** A recorded event as other modules read it. */
     public record Entry(UUID id, String action, String actorType, UUID actorId, String entity, UUID entityId,
                         Map<String, Object> details, java.time.OffsetDateTime at) {
