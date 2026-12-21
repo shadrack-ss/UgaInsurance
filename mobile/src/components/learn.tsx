@@ -3,7 +3,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Image, ImageSourcePropType, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Category, CATEGORY_NAMES, clearProgress, Point, Scores } from '../learn';
+import { Category, CATEGORY_NAMES, clearProgress, Local, Point, Scores, Version } from '../learn';
 import { logOut, token } from '../session';
 import { colors, fonts, type } from '../theme';
 import { TermText } from './Glossary';
@@ -18,21 +18,82 @@ export const tones = {
 
 export const understoodSoft = '#f8eadf';
 
-/** Read % and Understood x of y, side by side and never merged (FR-L-04). */
-export function ScoreChips({ s, extra }: { s: Scores; extra?: string }) {
+/**
+ * Read % and Understood x of y, side by side and never merged (FR-L-04). When the cards and answers are given, each
+ * chip can be tapped: a sheet explains the number and lists what makes it up, and tapping a line opens that card.
+ */
+export function ScoreChips({ s, extra, v, p, onGoTo }: {
+  s: Scores; extra?: string; v?: Version; p?: Local; onGoTo?: (position: number) => void;
+}) {
+  const [sheet, setSheet] = useState<'read' | 'understood' | null>(null);
+  const tappable = !!v && !!p;
+  const go = (position: number) => { setSheet(null); onGoTo?.(position); };
+  const keyFacts = v ? v.cards.filter((c) => c.keyFact) : [];
+  const checked = v ? v.cards.filter((c) => c.check) : [];
   return (
     <View style={st.chips}>
-      <View style={[st.chip, { backgroundColor: colors.primarySoft }]}
+      <Pressable disabled={!tappable} onPress={() => setSheet('read')} style={[st.chip, { backgroundColor: colors.primarySoft }]}
+        accessibilityRole={tappable ? 'button' : undefined} accessibilityHint={tappable ? 'Shows which cards you have read' : undefined}
         accessibilityLabel={`Read ${s.readPercent} percent, ${s.keyFactsRead} of ${s.keyFactCards} key-fact cards`}>
-        <Text style={[st.chipText, { color: colors.primary }]}>Read {s.readPercent}%</Text>
-      </View>
+        <Text style={[st.chipText, { color: colors.primary }]}>Read {s.readPercent}%{tappable ? '  ›' : ''}</Text>
+      </Pressable>
       {s.checks > 0 && (
-        <View style={[st.chip, { backgroundColor: understoodSoft }]}
+        <Pressable disabled={!tappable} onPress={() => setSheet('understood')} style={[st.chip, { backgroundColor: understoodSoft }]}
+          accessibilityRole={tappable ? 'button' : undefined} accessibilityHint={tappable ? 'Shows your answers to the checks' : undefined}
           accessibilityLabel={`Understood ${s.understood} of ${s.checks} checks`}>
-          <Text style={[st.chipText, { color: colors.accent }]}>Understood {s.understood} of {s.checks}</Text>
-        </View>
+          <Text style={[st.chipText, { color: colors.accent }]}>Understood {s.understood} of {s.checks}{tappable ? '  ›' : ''}</Text>
+        </Pressable>
       )}
       {extra && <Text style={[type.small, { alignSelf: 'center' }]}>{extra}</Text>}
+      <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <Pressable style={st.sheetBack} onPress={() => setSheet(null)} accessibilityLabel="Close">
+          <Pressable style={st.sheet} onPress={() => undefined} accessibilityViewIsModal>
+            {sheet === 'read' && v && p && (
+              <>
+                <Text style={st.sheetTitle}>Read {s.readPercent}%</Text>
+                <Text style={type.body}>You have read {s.keyFactsRead} of {s.keyFactCards} key cards. Everyone reads these. The optional cards are not counted.</Text>
+                {keyFacts.map((c) => {
+                  const done = p.viewed.includes(c.id);
+                  return (
+                    <Pressable key={c.id} style={st.sheetRow} onPress={() => go(c.position)} accessibilityRole="button"
+                      accessibilityLabel={`Card ${c.position}, ${c.title}, ${done ? 'read' : 'not read yet'}`}>
+                      <View style={[st.sheetMark, done && { backgroundColor: colors.primary }]}>
+                        {done && <Icon name="check" size={14} color={colors.onPrimary} />}
+                      </View>
+                      <Text style={st.sheetRowText}>{c.position}. {c.title}</Text>
+                    </Pressable>
+                  );
+                })}
+              </>
+            )}
+            {sheet === 'understood' && v && p && (
+              <>
+                <Text style={st.sheetTitle}>Understood {s.understood} of {s.checks}</Text>
+                <Text style={type.body}>A check counts when you answer it right the first time. You can try again to learn, but the first answer is the one that counts.</Text>
+                {checked.map((c) => {
+                  const answered = c.check!.id in p.answers;
+                  const right = answered && p.answers[c.check!.id] === c.check!.correctIndex;
+                  return (
+                    <Pressable key={c.id} style={st.sheetRow} onPress={() => go(c.position)} accessibilityRole="button"
+                      accessibilityLabel={`${c.check!.question}. ${!answered ? 'Not answered yet' : right ? 'Right first time' : 'Not right first time'}`}>
+                      <View style={[st.sheetMark, right && { backgroundColor: colors.primary }, answered && !right && { backgroundColor: colors.danger }]}>
+                        {answered && <Icon name={right ? 'check' : 'close'} size={14} color={colors.onPrimary} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={st.sheetRowText}>{c.check!.question}</Text>
+                        <Text style={type.small}>{!answered ? 'Not answered yet' : right ? 'Right first time' : 'Not right first time: read the card again'}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </>
+            )}
+            <Pressable style={st.sheetClose} onPress={() => setSheet(null)} accessibilityRole="button">
+              <Text style={type.link}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -184,6 +245,13 @@ export function TabScreen({ children }: { children: ReactNode }) {
 }
 
 const st = StyleSheet.create({
+  sheetBack: { flex: 1, backgroundColor: 'rgba(15,42,46,0.4)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28, gap: 10, maxHeight: '80%' },
+  sheetTitle: { fontFamily: fonts.heading, fontSize: 19, color: colors.ink },
+  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
+  sheetRowText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  sheetMark: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  sheetClose: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { fontFamily: fonts.bold, fontSize: 13 },

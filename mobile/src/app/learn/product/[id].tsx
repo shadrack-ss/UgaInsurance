@@ -125,7 +125,7 @@ export default function Contents() {
           )}
         </View>
       )}
-      <ScoreChips s={sc} extra={sc.finished ? undefined : `about ${minutesLeft(sc)} min left`} />
+      <ScoreChips s={sc} v={v} p={p} onGoTo={(position) => void open(position)} extra={sc.finished ? undefined : `about ${minutesLeft(sc)} min left`} />
       {updated && (
         <Note icon="info">
           This policy was updated. You are reading the version you started (version {v.versionNo}); what you apply for uses

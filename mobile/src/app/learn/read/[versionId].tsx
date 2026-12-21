@@ -117,7 +117,7 @@ export default function Reader() {
           <View style={[s.fill, { width: `${progress * 100}%` }]} />
         </View>
       </View>
-      <ScoreChips s={sc} />
+      <ScoreChips s={sc} v={v} p={p} onGoTo={(position) => { const t = v.cards.find((c) => c.position === position); if (t) goTo(t); }} />
 
       <GlossaryCard entries={v.glossary ?? []} productTitle={v.title} currentPosition={current.position} onGoToCard={(position) => {
         const target = v.cards.find((c) => c.position === position);
