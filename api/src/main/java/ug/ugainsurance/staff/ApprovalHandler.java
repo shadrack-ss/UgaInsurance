@@ -31,6 +31,14 @@ public interface ApprovalHandler {
         return null;
     }
 
+    /**
+     * Whether the request's amount is money the approver would release, and so must be within the approver's own
+     * limit (claim payouts, refunds). False when the amount is only a figure being set, such as a new limit.
+     */
+    default boolean amountIsMoney() {
+        return true;
+    }
+
     /** Called in the deciding transaction; throw an ApiException to refuse. */
     void approved(ApprovalRequest request, Actor approver);
 

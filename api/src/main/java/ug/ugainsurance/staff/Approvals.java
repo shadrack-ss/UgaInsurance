@@ -44,6 +44,12 @@ public class Approvals {
 
     @Transactional
     public ApprovalRequest request(Actor requester, String action, String entity, UUID entityId, Long amountUgx, String reason) {
+        return request(requester, action, entity, entityId, amountUgx, reason, null);
+    }
+
+    /** As above, carrying what is to change (the new role, the permission to grant): the second person sees and approves exactly that. */
+    @Transactional
+    public ApprovalRequest request(Actor requester, String action, String entity, UUID entityId, Long amountUgx, String reason, String payload) {
         handler(action);
         if (reason == null || reason.isBlank() || reason.length() > 2000) {
             throw ApiException.badRequest("reason_required", "Say why this is needed (at most 2,000 characters)", "reason");
@@ -54,6 +60,7 @@ public class Approvals {
         a.setEntity(entity);
         a.setEntityId(entityId);
         a.setAmountUgx(amountUgx);
+        a.setPayload(payload);
         a.setRequestedBy(staffUser(requester));
         a.setRequestReason(reason.trim());
         try {
@@ -63,6 +70,13 @@ public class Approvals {
         }
         audit.record(requester, "approval_requested", entity, entityId, details(a));
         return view(a);
+    }
+
+    /** Pending requests on these records, for screens that show "change awaiting approval" beside a person. */
+    @Transactional(readOnly = true)
+    public List<ApprovalRequest> pendingOn(String entity, java.util.Collection<UUID> entityIds) {
+        return approvals.findByInsurerIdAndStatusOrderByRequestedAtAsc(InsurerContext.require(), "pending").stream()
+                .filter(a -> entity.equals(a.getEntity()) && entityIds.contains(a.getEntityId())).map(Approvals::view).toList();
     }
 
     @Transactional
@@ -95,7 +109,7 @@ public class Approvals {
         return approvals.findByInsurerIdAndStatusOrderByRequestedAtAsc(InsurerContext.require(), "pending").stream()
                 .filter(a -> !a.getRequestedBy().getId().equals(me.getId()))
                 .filter(a -> handler(a.getAction()).approverRoles().contains(me.getRole()))
-                .filter(a -> a.getAmountUgx() == null || a.getAmountUgx() <= me.getApprovalLimitUgx())
+                .filter(a -> a.getAmountUgx() == null || !handler(a.getAction()).amountIsMoney() || a.getAmountUgx() <= me.getApprovalLimitUgx())
                 .map(Approvals::view).toList();
     }
 
@@ -144,7 +158,7 @@ public class Approvals {
         if (!handler(a.getAction()).approverRoles().contains(me.getRole())) {
             throw ApiException.forbidden("not_your_approval", "Your role cannot decide this request");
         }
-        if (a.getAmountUgx() != null && a.getAmountUgx() > me.getApprovalLimitUgx()) {
+        if (a.getAmountUgx() != null && handler(a.getAction()).amountIsMoney() && a.getAmountUgx() > me.getApprovalLimitUgx()) {
             throw ApiException.forbidden("above_your_limit", "This amount is above your approval limit");
         }
         return a;
@@ -189,6 +203,6 @@ public class Approvals {
         return new ApprovalRequest(a.getId(), a.getAction(), a.getEntity(), a.getEntityId(), a.getAmountUgx(),
                 a.getRequestedBy().getId(), a.getRequestReason(), a.getStatus(),
                 a.getApprovedBy() == null ? null : a.getApprovedBy().getId(), a.getDecisionReason(),
-                a.getRequestedAt(), a.getDecidedAt());
+                a.getRequestedAt(), a.getDecidedAt(), a.getPayload());
     }
 }

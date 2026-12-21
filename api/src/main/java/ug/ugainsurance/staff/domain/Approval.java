@@ -171,4 +171,10 @@ public class Approval {
     public void setDecidedAt(OffsetDateTime decidedAt) {
         this.decidedAt = decidedAt;
     }
+
+    @Column(name = "payload")
+    private String payload;
+
+    public String getPayload() { return payload; }
+    public void setPayload(String payload) { this.payload = payload; }
 }

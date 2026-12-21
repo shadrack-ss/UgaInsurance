@@ -241,3 +241,10 @@ export const TYPE_LABEL: Record<string, string> = { copy: 'Copy of data', correc
 export type AuditLine = { seq: number; action: string; actor: string; role: string | null; entity: string; entityId: string | null
   details: Record<string, unknown>; at: string }
 export type AuditPage = { lines: AuditLine[]; next: number | null }
+
+// ---- team (Day 9) ----
+
+export type TeamMember = {
+  id: string; name: string; email: string; role: string; limitUgx: number; ceilingUgx: number; removed: boolean
+  health: boolean; healthEligible: boolean; pending: { id: string; action: string; summary: string; requestedBy: string }[]
+}
