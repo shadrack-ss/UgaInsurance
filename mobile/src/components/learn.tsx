@@ -1,9 +1,10 @@
 import { router, usePathname } from 'expo-router';
-import { ReactNode } from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { Image, ImageSourcePropType, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Category, CATEGORY_NAMES, Point, Scores } from '../learn';
+import { Category, CATEGORY_NAMES, clearProgress, Point, Scores } from '../learn';
+import { logOut, token } from '../session';
 import { colors, fonts, type } from '../theme';
 import { TermText } from './Glossary';
 import { Icon, IconName } from './Icon';
@@ -94,6 +95,45 @@ export function Points({ points }: { points: Point[] }) {
   );
 }
 
+/**
+ * The menu at the top right of the main screens. Help lives here, with the things a person looks for outside the four
+ * tabs: their rights over their data, the language, and signing in or out. What is listed depends on whether the
+ * phone has an account signed in.
+ */
+function MenuButton() {
+  const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { if (open) token().then((t) => setSignedIn(!!t)); }, [open]);
+  const go = (path: string) => { setOpen(false); router.push(path as never); };
+  const items: { label: string; icon: IconName; run: () => void }[] = [
+    { label: 'Help', icon: 'help', run: () => go('/help') },
+    ...(signedIn ? [{ label: 'Complaints and my data', icon: 'scale' as IconName, run: () => go('/rights') }] : []),
+    { label: 'Language', icon: 'globe', run: () => go('/language') },
+    ...(signedIn
+      ? [{ label: 'Log out', icon: 'lock' as IconName, run: async () => { setOpen(false); await logOut(); await clearProgress(); router.replace('/login'); } }]
+      : [{ label: 'Log in', icon: 'lock' as IconName, run: () => go('/login') }, { label: 'Create an account', icon: 'people' as IconName, run: () => go('/signup/phone') }]),
+  ];
+  return (
+    <>
+      <Pressable style={st.menuButton} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Menu" hitSlop={6}>
+        <Icon name="menu" size={26} color={colors.ink} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={st.menuBack} onPress={() => setOpen(false)} accessibilityLabel="Close the menu">
+          <View style={st.menuPanel} accessibilityViewIsModal>
+            {items.map((it) => (
+              <Pressable key={it.label} style={st.menuItem} onPress={it.run} accessibilityRole="menuitem">
+                <Icon name={it.icon} size={20} color={colors.primary} />
+                <Text style={st.menuText}>{it.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: '/home', label: 'Home', icon: 'home' },
   { path: '/learn', label: 'Learn', icon: 'learn' },
@@ -124,12 +164,7 @@ export function TabScreen({ children }: { children: ReactNode }) {
             <Text style={st.brandName}>UgaInsurance</Text>
           </View>
         )}
-        {onHelp ? null : (
-          <Pressable style={st.help} onPress={() => router.push('/help')} accessibilityRole="button" accessibilityLabel="Help and my account">
-            <Icon name="help" size={22} color={colors.primary} />
-            <Text style={st.helpText}>Help</Text>
-          </Pressable>
-        )}
+        {onHelp ? null : <MenuButton />}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
       <View style={st.tabs} accessibilityRole="tablist">
@@ -157,6 +192,11 @@ const st = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   pointLabel: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.ink },
   top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 56, alignItems: 'center', backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 12 },
+  menuButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  menuBack: { flex: 1, backgroundColor: 'rgba(15,42,46,0.35)', alignItems: 'flex-end', paddingTop: 76, paddingRight: 12 },
+  menuPanel: { width: 240, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 6, borderWidth: 1, borderColor: colors.border, elevation: 8 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16 },
+  menuText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandName: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },

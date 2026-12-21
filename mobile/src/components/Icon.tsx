@@ -5,7 +5,7 @@ import { colors } from '../theme';
 export type IconName =
   | 'back' | 'eye' | 'check' | 'backspace' | 'fingerprint' | 'shield' | 'sms' | 'info' | 'lock'
   | 'heart' | 'chart' | 'bell' | 'doc' | 'people' | 'clock' | 'scale' | 'globe'
-  | 'next' | 'close' | 'offline' | 'learn' | 'clipboard' | 'help' | 'car' | 'home' | 'umbrella' | 'leaf';
+  | 'next' | 'close' | 'offline' | 'learn' | 'clipboard' | 'help' | 'car' | 'home' | 'umbrella' | 'leaf' | 'menu';
 
 export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -35,6 +35,7 @@ export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; 
       {name === 'clipboard' && (<><Rect x={5} y={4} width={14} height={17} rx={2} {...p} /><Path d="M9 4V3h6v1M9 11h6M9 15h4" {...p} /></>)}
       {name === 'help' && (<><Circle cx={12} cy={12} r={9} {...p} /><Path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" {...p} /></>)}
       {name === 'car' && (<><Path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 12h14" {...p} /><Circle cx={7.5} cy={17} r={2} {...p} /><Circle cx={16.5} cy={17} r={2} {...p} /></>)}
+      {name === 'menu' && <Path d="M4 7h16M4 12h16M4 17h16" {...p} />}
       {name === 'home' && <Path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6" {...p} />}
       {name === 'umbrella' && <Path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Zm0 9v7a2 2 0 0 1-4 0" {...p} />}
       {name === 'leaf' && <Path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7" {...p} />}
