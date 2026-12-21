@@ -32,16 +32,16 @@ export function ScoreChips({ s, extra, v, p, onGoTo }: {
   const checked = v ? v.cards.filter((c) => c.check) : [];
   return (
     <View style={st.chips}>
-      <Pressable disabled={!tappable} onPress={() => setSheet('read')} style={[st.chip, { backgroundColor: colors.primarySoft }]}
+      <Pressable disabled={!tappable} onPress={() => setSheet('read')} style={[st.chip, { backgroundColor: colors.primary }]}
         accessibilityRole={tappable ? 'button' : undefined} accessibilityHint={tappable ? 'Shows which cards you have read' : undefined}
         accessibilityLabel={`Read ${s.readPercent} percent, ${s.keyFactsRead} of ${s.keyFactCards} key-fact cards`}>
-        <Text style={[st.chipText, { color: colors.primary }]}>Read {s.readPercent}%{tappable ? '  ›' : ''}</Text>
+        <Text style={[st.chipText, { color: '#ffffff' }]}>Read {s.readPercent}%{tappable ? '  ›' : ''}</Text>
       </Pressable>
       {s.checks > 0 && (
-        <Pressable disabled={!tappable} onPress={() => setSheet('understood')} style={[st.chip, { backgroundColor: understoodSoft }]}
+        <Pressable disabled={!tappable} onPress={() => setSheet('understood')} style={[st.chip, { backgroundColor: colors.accent }]}
           accessibilityRole={tappable ? 'button' : undefined} accessibilityHint={tappable ? 'Shows your answers to the checks' : undefined}
           accessibilityLabel={`Understood ${s.understood} of ${s.checks} checks`}>
-          <Text style={[st.chipText, { color: colors.accent }]}>Understood {s.understood} of {s.checks}{tappable ? '  ›' : ''}</Text>
+          <Text style={[st.chipText, { color: '#ffffff' }]}>Understood {s.understood} of {s.checks}{tappable ? '  ›' : ''}</Text>
         </Pressable>
       )}
       {extra && <Text style={[type.small, { alignSelf: 'center' }]}>{extra}</Text>}
