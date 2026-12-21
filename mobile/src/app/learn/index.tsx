@@ -71,7 +71,7 @@ export default function Products() {
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={s.content}>
-        <Text style={[type.title, { color: colors.orange }]} accessibilityRole="header">Understand your cover</Text>
+        <Text style={[type.title, { fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">Understand your cover</Text>
 
         {offline && (
           <View style={s.offline} accessibilityLiveRegion="polite">
