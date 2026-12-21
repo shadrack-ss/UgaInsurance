@@ -5,7 +5,7 @@ export const colors = {
   onPrimary: '#ffffff',
   ink: '#0f2a2e',
   text: '#1b2a2c',
-  textMuted: '#5e696b',
+  textMuted: '#556062',
   bg: '#e8e5da',
   surface: '#fffdf8',
   border: '#e2ded3',
