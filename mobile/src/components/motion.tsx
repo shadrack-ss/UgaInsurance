@@ -70,3 +70,49 @@ export function Pop({ children, style }: { children: ReactNode; style?: StylePro
   }, [reduce, v]);
   return <Animated.View style={[style, { transform: [{ scale: v }], opacity: v.interpolate({ inputRange: [0.6, 1], outputRange: [0, 1] }) }]}>{children}</Animated.View>;
 }
+
+const CONFETTI = ['#276b66', '#d4520a', '#e0a800', '#2f8f83', '#f08a3c', '#0f2a2e'];
+
+/**
+ * A two-second burst of coloured paper that falls over the screen, for a moment worth celebrating. It sits on top of
+ * the page, ignores touches, removes itself when done, and does not play at all when the phone is set to reduce
+ * motion. The pieces are made once, with fixed random starts, so a re-render never restarts it.
+ */
+export function Confetti({ pieces = 36 }: { pieces?: number }) {
+  const reduce = useReduceMotion();
+  const [done, setDone] = useState(false);
+  const { current: items } = useRef(Array.from({ length: pieces }, (_, i) => ({
+    v: new Animated.Value(0),
+    left: Math.random() * 100,
+    drift: (Math.random() - 0.5) * 120,
+    delay: Math.random() * 500,
+    spin: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360),
+    size: 7 + Math.random() * 7,
+    color: CONFETTI[i % CONFETTI.length],
+    long: Math.random() < 0.5,
+  })));
+  useEffect(() => {
+    if (reduce) { setDone(true); return; }
+    Animated.parallel(items.map((it) => Animated.timing(it.v, {
+      toValue: 1, duration: 1700 + Math.random() * 700, delay: it.delay, easing: Easing.in(Easing.quad), useNativeDriver: true,
+    }))).start(() => setDone(true));
+  }, [reduce, items]);
+  if (done) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}
+      accessibilityElementsHidden>
+      {items.map((it, i) => (
+        <Animated.View key={i} style={{
+          position: 'absolute', top: -20, left: `${it.left}%`, width: it.long ? it.size * 0.5 : it.size, height: it.long ? it.size * 1.6 : it.size,
+          backgroundColor: it.color, borderRadius: 2,
+          opacity: it.v.interpolate({ inputRange: [0, 0.05, 0.85, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { translateY: it.v.interpolate({ inputRange: [0, 1], outputRange: [0, 760] }) },
+            { translateX: it.v.interpolate({ inputRange: [0, 1], outputRange: [0, it.drift] }) },
+            { rotate: it.v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${it.spin}deg`] }) },
+          ],
+        }} />
+      ))}
+    </View>
+  );
+}

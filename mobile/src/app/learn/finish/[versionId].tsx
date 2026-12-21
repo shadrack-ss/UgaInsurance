@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { tones } from '../../../components/learn';
+import { Confetti, Pop } from '../../../components/motion';
 import { Button, Screen, TextLink } from '../../../components/ui';
 import { local, Local, scores, sync, version, Version } from '../../../learn';
 import { colors, fonts, type } from '../../../theme';
@@ -24,11 +25,14 @@ export default function Finish() {
   if (!v || !p) return <Screen title=" "><ActivityIndicator color={colors.primary} accessibilityLabel="Loading" /></Screen>;
   const sc = scores(v, p);
   const unread = sc.keyFactCards - sc.keyFactsRead;
+  // Celebrate only a real achievement: every key card read and every check right the first time
+  const celebrate = sc.finished && sc.understood === sc.checks;
 
   return (
     <Screen title={v.title} onBack={() => router.replace(`/learn/product/${v.productId}`)}
       actions={<Button label="Apply for this cover" onPress={() => router.push(`/learn/apply/${v.versionId}`)} />}>
-      <View style={s.tick}><Icon name="check" size={40} color={tones.covered.dot} /></View>
+      {celebrate && <Confetti />}
+      <Pop style={{ alignSelf: 'center' }}><View style={s.tick}><Icon name="check" size={40} color={tones.covered.dot} /></View></Pop>
       <Text style={[type.title, { textAlign: 'center' }]} accessibilityRole="header">
         {sc.finished ? `You’ve read all of ${v.title}` : `You’ve reached the end of ${v.title}`}
       </Text>
