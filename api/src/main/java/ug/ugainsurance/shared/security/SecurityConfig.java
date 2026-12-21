@@ -69,7 +69,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/v1/products", "/v1/products/**", "/v1/versions/**", "/v1/glossary").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/reading/events", "/v1/reading/*/checks/*").permitAll()
                         // Signed, 15-minute file links; the signature is the permission (SDD 5.2.3 iv)
-                        .requestMatchers(HttpMethod.GET, "/v1/files/*/content").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/files/*/content", "/v1/data-copies/*").permitAll()
                         // Provider callbacks carry their own HMAC signature, checked in the payments module
                         .requestMatchers(HttpMethod.POST, "/v1/hooks/mobile-money/*").permitAll()
                         .requestMatchers("/v1/staff/me").authenticated()

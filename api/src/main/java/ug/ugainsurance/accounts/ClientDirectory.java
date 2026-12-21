@@ -82,6 +82,29 @@ public class ClientDirectory {
                 .filter(c -> c.getNationalIdEnc() != null).map(c -> cipher.decrypt(c.getNationalIdEnc()));
     }
 
+    /** A correction the compliance officer makes after checking who is asking (FR-S-13): names and language only. */
+    @Transactional
+    public Person correct(UUID clientId, String firstName, String middleName, String surname, String language) {
+        Client c = clients.findById(clientId).filter(x -> x.getInsurerId().equals(InsurerContext.require()))
+                .orElseThrow(() -> ApiException.notFound("client_not_found", "No such client"));
+        if (firstName != null && !firstName.isBlank()) {
+            c.setFirstName(firstName.trim());
+        }
+        if (middleName != null) {
+            c.setMiddleName(middleName.isBlank() ? null : middleName.trim());
+        }
+        if (surname != null && !surname.isBlank()) {
+            c.setSurname(surname.trim());
+        }
+        if (language != null && !language.isBlank()) {
+            if (!java.util.Set.of("en", "lg", "nyn", "sw").contains(language)) {
+                throw ApiException.badRequest("invalid_language", "Choose en, lg, nyn or sw", "language");
+            }
+            c.setLanguage(language);
+        }
+        return person(clients.save(c));
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

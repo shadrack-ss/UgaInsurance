@@ -1,4 +1,4 @@
-package ug.ugainsurance.privacy.domain;
+package ug.ugainsurance.datarequests.domain;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -171,4 +171,30 @@ public class DataRequest {
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    @Column(name = "health", nullable = false)
+    private boolean health;
+
+    @Column(name = "routed_to_id")
+    private UUID routedToId;
+
+    @Column(name = "copy_enc")
+    private byte[] copyEnc;
+
+    @Column(name = "copy_ready_at")
+    private OffsetDateTime copyReadyAt;
+
+    @Column(name = "downloaded_at")
+    private OffsetDateTime downloadedAt;
+
+    public boolean isHealth() { return health; }
+    public void setHealth(boolean v) { this.health = v; }
+    public UUID getRoutedToId() { return routedToId; }
+    public void setRoutedToId(UUID v) { this.routedToId = v; }
+    public byte[] getCopyEnc() { return copyEnc; }
+    public void setCopyEnc(byte[] v) { this.copyEnc = v; }
+    public OffsetDateTime getCopyReadyAt() { return copyReadyAt; }
+    public void setCopyReadyAt(OffsetDateTime v) { this.copyReadyAt = v; }
+    public OffsetDateTime getDownloadedAt() { return downloadedAt; }
+    public void setDownloadedAt(OffsetDateTime v) { this.downloadedAt = v; }
 }
