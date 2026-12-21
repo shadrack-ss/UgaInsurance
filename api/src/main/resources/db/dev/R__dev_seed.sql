@@ -98,9 +98,9 @@ begin
 
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 2, 'covered', 'What is covered', '',
-            '[{"tone": "covered", "label": "Injury to others", "text": "Medical costs of people your vehicle hurts"},
-              {"tone": "covered", "label": "Death of others", "text": "Compensation to their family"},
-              {"tone": "covered", "label": "Passengers", "text": "People riding with you, except the driver"}]',
+            '[{"tone": "covered", "label": "Medical cost cover", "text": "Treatment costs of people your vehicle hurts"},
+              {"tone": "covered", "label": "Death compensation", "text": "Paid to the family of a person your vehicle kills"},
+              {"tone": "covered", "label": "Passenger cover", "text": "People riding with you, except the driver"}]',
             'Section 1', true, true)
     returning id into c;
     insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
@@ -191,9 +191,9 @@ begin
 
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 2, 'covered', 'What is covered', '',
-            '[{"tone": "covered", "label": "Medical bills", "text": "Treatment after an accident, up to UGX 2,000,000"},
-              {"tone": "covered", "label": "Time off work", "text": "UGX 100,000 a week, for up to 26 weeks"},
-              {"tone": "covered", "label": "Death", "text": "UGX 10,000,000 to the person you name"}]',
+            '[{"tone": "covered", "label": "Medical bills cover", "text": "Treatment after an accident, up to UGX 2,000,000"},
+              {"tone": "covered", "label": "Weekly income cover", "text": "UGX 100,000 a week for up to 26 weeks when you cannot work"},
+              {"tone": "covered", "label": "Accidental death benefit", "text": "UGX 10,000,000 to the person you name"}]',
             'Section 1', true, true)
     returning id into c;
     insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
@@ -298,8 +298,8 @@ begin
             '[]', null, true, false);
     insert into cards (insurer_id, version_id, position, type, title, body, points, clause_ref, is_key_fact, critical)
     values (ins, v, 2, 'covered', 'What is covered', '',
-            '[{"tone": "covered", "label": "Your death", "text": "UGX 3,000,000 to the people you name"},
-              {"tone": "covered", "label": "Any cause", "text": "Illness after the waiting period, accidents from day one"}]',
+            '[{"tone": "covered", "label": "Death benefit", "text": "UGX 3,000,000 paid to the people you name"},
+              {"tone": "covered", "label": "Illness and accident cover", "text": "Illness after the waiting period, accidents from day one"}]',
             'Section 1', true, true)
     returning id into c;
     insert into checks (insurer_id, card_id, question, options, correct_index, explanation)
