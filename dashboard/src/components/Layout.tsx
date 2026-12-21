@@ -14,7 +14,7 @@ const ITEMS: Item[] = [
   { to: '/data-requests', label: 'Data requests', icon: 'M5 4h14v16H5zM9 9h6M9 13h6', ready: true },
   { to: '/clients', label: 'Clients', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m5 9a5 5 0 0 0-3-4.6', ready: true },
   { to: '/policies', label: 'Policies', icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z' },
-  { to: '/payments', label: 'Payments', icon: 'M3 6h18v12H3zM3 10h18' },
+  { to: '/payments', label: 'Payments', icon: 'M3 6h18v12H3zM3 10h18', ready: true },
   { to: '/approvals', label: 'Approvals', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', ready: true },
   { to: '/content', label: 'Content', icon: 'M5 4h14v12H9l-4 4V4Z', ready: true },
   { to: '/analytics', label: 'Reading analytics', icon: 'M4 20h16M7 16v-5M12 16V8M17 16v-3' },

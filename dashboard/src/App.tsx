@@ -10,6 +10,7 @@ import { Applications } from './pages/Applications'
 import { ClaimPage } from './pages/ClaimPage'
 import { Audit } from './pages/Audit'
 import { Exports } from './pages/Exports'
+import { Finance } from './pages/Finance'
 import { SignIn } from './pages/SignIn'
 import { Team } from './pages/Team'
 import { Clients } from './pages/Clients'
@@ -153,6 +154,7 @@ function SignedIn({ me, onSignOut }: { me: StaffMe; onSignOut: () => void }) {
           <Route path="claims" element={<Claims me={me} />} />
           <Route path="sign-in" element={<SignIn me={me} />} />
           <Route path="team" element={<Team me={me} />} />
+          <Route path="payments" element={<Finance me={me} />} />
           <Route path="exports" element={<Exports me={me} />} />
           <Route path="audit" element={<Audit me={me} />} />
           <Route path="clients" element={<Clients me={me} />} />

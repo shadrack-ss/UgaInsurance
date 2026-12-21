@@ -251,3 +251,12 @@ export type TeamMember = {
 
 export type SignInSettings = { provider: string; domain: string; issuer: string; audience: string; clientId: string; requireSecondFactor: boolean }
 export type SignInView = { current: SignInSettings | null; pending: { id: string; summary: string }[] }
+
+// ---- finance (Day 9) ----
+
+export type FinanceSummary = { receivedThisMonthUgx: number; paymentsThisMonth: number; receivedLast30DaysUgx: number; failedLast30Days: number
+  timedOutLast30Days: number; unmatchedOpen: number; unmatchedOpenUgx: number }
+export type FailedPayment = { id: string; reference: string; policyNumber: string; clientName: string; amountUgx: number; provider: string
+  status: string; reason: string | null; at: string }
+export type UnmatchedPayment = { id: string; provider: string; reference: string | null; providerReference: string | null; amountUgx: number | null
+  payerPhone: string | null; status: string; note: string | null; receivedAt: string }

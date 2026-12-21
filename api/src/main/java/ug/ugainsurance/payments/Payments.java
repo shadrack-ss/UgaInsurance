@@ -230,8 +230,15 @@ public class Payments {
         if (!"successful".equals(status) && !"failed".equals(status)) {
             return false;
         }
-        Payment p = payments.lockByReference(reference)
-                .orElseThrow(() -> ApiException.notFound("payment_not_found", "No payment has that reference"));
+        Payment p = payments.lockByReference(reference).orElse(null);
+        if (p == null) {
+            // Real money for a reference we never issued is kept for a person to match or refund (FR-S-16), not dropped
+            if ("successful".equals(status) && FinanceDesk.keepUnmatched(jdbc, provider, reference, text(n, "providerReference"),
+                    n.hasNonNull("amountUgx") ? n.get("amountUgx").asLong() : null, text(n, "phone"))) {
+                return false;
+            }
+            throw ApiException.notFound("payment_not_found", "No payment has that reference");
+        }
         if (!p.getProvider().equals(provider)) {
             throw ApiException.badRequest("wrong_provider", "That payment was not made with this provider", "provider");
         }
@@ -259,6 +266,32 @@ public class Payments {
             }
         }
         return changed;
+    }
+
+    /**
+     * Settles money a person has matched to a policy by hand (FR-S-16): a normal successful payment, so cover starts, the
+     * instalment is marked paid and the client gets a receipt exactly as if the callback had matched.
+     */
+    String applyMatched(UUID policyId, String provider, String providerReference, String phone, long amountUgx) {
+        PolicyInfo policy = policies.find(policyId).orElseThrow(() -> ApiException.notFound("policy_not_found", "No such policy"));
+        due(policy).orElseThrow(() -> ApiException.conflict("nothing_due", "Nothing is due on this policy"));
+        Payment pay = new Payment();
+        pay.setInsurerId(InsurerContext.require());
+        pay.setPolicyId(policyId);
+        pay.setClientId(policy.clientId());
+        pay.setPayerPhone(phone == null ? clients.find(policy.clientId()).map(ClientDirectory.Person::phone).orElse("+256000000000") : phone);
+        pay.setAmountUgx(amountUgx);
+        pay.setProvider(provider);
+        pay.setReference(reference());
+        pay.setStatus("pending");
+        pay.setInitiatedAt(OffsetDateTime.now());
+        pay = payments.saveAndFlush(pay);
+        settle(pay, "successful", providerReference, null);
+        return pay.getReceiptNo();
+    }
+
+    UUID lastPaymentId(String receiptNo) {
+        return jdbc.queryForObject("select id from payments where receipt_no = ?", UUID.class, receiptNo);
     }
 
     // ---- settling ----

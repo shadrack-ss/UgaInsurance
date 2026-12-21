@@ -91,6 +91,7 @@ class SignAndPayTests {
         for (UUID c : clients) {
             List<UUID> apps = jdbc.queryForList("select id from applications where client_id = ?", UUID.class, c);
             List<UUID> policies = jdbc.queryForList("select id from policies where client_id = ?", UUID.class, c);
+            jdbc.update("update unmatched_payment set matched_payment_id = null where matched_payment_id in (select id from payments where client_id = ?)", c);
             jdbc.update("delete from payments where client_id = ?", c);
             policies.forEach(p -> jdbc.update("delete from approval where entity = 'policies' and entity_id = ?", p));
             policies.forEach(p -> jdbc.update("delete from payment_schedule where policy_id = ?", p));
@@ -389,6 +390,60 @@ class SignAndPayTests {
         assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("cancelled");
         assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'policy_cancelled'",
                 Integer.class, clients.get(0))).isEqualTo(1);
+    }
+
+    @Test
+    void moneyThatMatchesNoPaymentIsKeptAndAPersonMatchesItToAPolicy() throws Exception {
+        String client = client();
+        String id = quotedFuneral(client);
+        confirm(client, id, "monthly");
+        String policy = read(call(post("/v1/applications/" + id + "/sign"), Map.of("code", sendCode(client, id)), client).andExpect(status().isOk()))
+                .get("policy").get("id").asString();
+        String ref = "STRAY" + ThreadLocalRandom.current().nextInt(100000, 999999);
+        String wrongAmount = json.writeValueAsString(Map.of("reference", ref, "status", "successful", "providerReference", "MP-" + ref,
+                "amountUgx", 500, "phone", "+256772000111"));
+        long now = Instant.now().getEpochSecond();
+        callback("mtn", wrongAmount, now, signature.sign(now, wrongAmount)).andExpect(status().isOk()).andExpect(jsonPath("$.applied").value(false));
+        String rightRef = ref + "B";
+        String rightAmount = json.writeValueAsString(Map.of("reference", rightRef, "status", "successful", "providerReference", "MP-" + rightRef,
+                "amountUgx", 2100, "phone", "+256772000111"));
+        callback("mtn", rightAmount, now, signature.sign(now, rightAmount)).andExpect(status().isOk());
+        try {
+            staff(get("/v1/staff/finance/unmatched"), null, StaffAuth.CLAIMS_OFFICER).andExpect(status().isForbidden());
+            JsonNode open = read(staff(get("/v1/staff/finance/unmatched"), null, StaffAuth.ADMINISTRATOR).andExpect(status().isOk()));
+            String small = null;
+            String exact = null;
+            for (JsonNode n : open) {
+                if (ref.equals(n.get("reference").asString())) small = n.get("id").asString();
+                if (rightRef.equals(n.get("reference").asString())) exact = n.get("id").asString();
+            }
+            assertThat(small).isNotNull();
+            assertThat(exact).isNotNull();
+            staff(post("/v1/staff/finance/unmatched/" + small + "/match"), Map.of("policyId", policy), StaffAuth.ADMINISTRATOR)
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("amount_mismatch"));
+            staff(post("/v1/staff/finance/unmatched/" + small + "/refund-due"), Map.of("note", "Pay back to the sender, wrong amount"), StaffAuth.ADMINISTRATOR)
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("refund_due"));
+            staff(post("/v1/staff/finance/unmatched/" + exact + "/match"), Map.of("policyId", policy), StaffAuth.ADMINISTRATOR)
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("matched"));
+            call(get("/v1/policies/" + policy), null, client).andExpect(jsonPath("$.status").value("active"));
+            staff(post("/v1/staff/finance/unmatched/" + exact + "/match"), Map.of("policyId", policy), StaffAuth.ADMINISTRATOR)
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+            staff(get("/v1/staff/finance/summary"), null, StaffAuth.ADMINISTRATOR).andExpect(status().isOk());
+        } finally {
+            jdbc.update("update unmatched_payment set matched_payment_id = null where reference in (?, ?)", ref, rightRef);
+            jdbc.update("delete from unmatched_payment where reference in (?, ?)", ref, rightRef);
+        }
+    }
+
+    @Test
+    void failedPaymentsAreListedForFinance() throws Exception {
+        String client = client();
+        String policy = signedPolicy(client);
+        JsonNode pay = read(call(post("/v1/policies/" + policy + "/payments"), Map.of("provider", "mtn"), client).andExpect(status().isCreated()));
+        answer(pay.get("reference").asString(), "decline");
+        staff(get("/v1/staff/finance/failed"), null, StaffAuth.ADMINISTRATOR).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.reference=='" + pay.get("reference").asString() + "')].status").value("failed"));
+        staff(get("/v1/staff/finance/summary"), null, StaffAuth.ADMINISTRATOR).andExpect(jsonPath("$.failedLast30Days").isNumber());
     }
 
     private ResultActions staff(MockHttpServletRequestBuilder req, Object body, String subject) throws Exception {
