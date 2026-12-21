@@ -6,7 +6,7 @@ export const colors = {
   ink: '#0f2a2e',
   text: '#1b2a2c',
   textMuted: '#5e696b',
-  bg: '#f6f4ee',
+  bg: '#e8e5da',
   surface: '#fffdf8',
   border: '#e2ded3',
   accent: '#a04c10',
