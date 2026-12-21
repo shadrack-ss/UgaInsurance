@@ -15,9 +15,9 @@ export const colors = {
   disabled: '#9fbfbb',
 };
 
-/** Headings use Outfit, everything else Nunito Sans (loaded in app/_layout.tsx). */
+/** Headings use Open Sans, everything else Nunito Sans (loaded in app/_layout.tsx). */
 export const fonts = {
-  heading: 'Outfit_800ExtraBold',
+  heading: 'OpenSans_700Bold',
   regular: 'NunitoSans_400Regular',
   semibold: 'NunitoSans_600SemiBold',
   bold: 'NunitoSans_700Bold',
