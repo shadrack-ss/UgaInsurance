@@ -1,4 +1,4 @@
--- (v2) -- Demo data for the supervisor walk-through (Day 10). Development only, like the other R__dev_seed files.
+-- (v3) -- Demo data for the supervisor walk-through (Day 10). Development only, like the other R__dev_seed files.
 -- It gives the staff screens something to show on a fresh database: three clients with policies in different states,
 -- a claim being assessed, a failed payment and some money that matched nothing. Everything here is invented.
 --
@@ -66,6 +66,6 @@ begin
 
     -- Money from a provider callback that matched no payment: Finance matches it or marks it to be paid back
     insert into unmatched_payment (insurer_id, provider, reference, provider_reference, amount_ugx, payer_phone, status)
-    select ins, 'mtn', 'DEMOSTRAY1', 'MP-DEMOSTRAY1', 5250, '+256772000999', 'open'
+    select ins, 'mtn', 'DEMOSTRAY1', 'MP-DEMOSTRAY1', 1575, '+256772000999', 'open'
     where not exists (select 1 from unmatched_payment where reference = 'DEMOSTRAY1');
 end $$;

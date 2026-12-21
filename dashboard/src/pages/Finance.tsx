@@ -19,7 +19,7 @@ function PoliciesByState() {
         {Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {rows.length === 0 ? <p className="muted">None.</p> : (
         <table className="table"><thead><tr><th>Policy</th><th>Cover</th><th>Client</th><th>Since</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id}><td>{r.number}</td><td>{r.productTitle}</td><td>{r.client}</td><td>{date(r.since)}</td></tr>)}</tbody></table>
+          <tbody>{rows.map((r) => <tr key={r.id}><td>{r.number}<span className="sub">ID {r.id}</span></td><td>{r.productTitle}</td><td>{r.client}</td><td>{date(r.since)}</td></tr>)}</tbody></table>
       )}
     </section>
   )
