@@ -131,6 +131,12 @@ export default function Products() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.productTitle}>{p.title}</Text>
                     {!!p.summary && <Text style={s.productSummary}>{p.summary}</Text>}
+                    {(p.threePoints ?? []).slice(0, 3).map((t) => (
+                      <View key={t} style={s.point}>
+                        <View style={s.pointDot} />
+                        <Text style={[type.small, { flex: 1 }]}>{t}</Text>
+                      </View>
+                    ))}
                     <Text style={s.productMeta}>
                       {off ? 'Needs internet' : p.resume ?? `${p.keyFactCards} key-fact cards · ${p.checks} quick checks`}
                     </Text>
@@ -173,6 +179,8 @@ const s = StyleSheet.create({
   productTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, color: colors.ink },
   productSummary: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 19, color: colors.text, marginTop: 2 },
   productMeta: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted, marginTop: 6 },
+  point: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 4 },
+  pointDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginTop: 6 },
   go: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   account: { gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, backgroundColor: colors.surface },
 });
