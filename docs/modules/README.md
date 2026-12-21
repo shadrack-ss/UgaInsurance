@@ -34,3 +34,4 @@ model rule (SDD 3.12).
   to open the app.
 - **The database is the second lock.** Checks and triggers refuse what a service gets wrong, so a bug is
   an error, not bad data.
+- [Complaints and data requests](complaints-and-data-requests.md): the two Day 9 modules

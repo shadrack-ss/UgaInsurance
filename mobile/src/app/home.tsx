@@ -77,6 +77,7 @@ export default function Home() {
           </Card>
         )}
         <Note icon="info">Questions and answers, the toll-free line and your settings will appear here.</Note>
+        {me && <Button label="Complaints and my data" variant="secondary" onPress={() => router.push('/rights')} />}
         {me && (
           <Button label="Log out" variant="secondary" onPress={async () => { await logOut(); await clearProgress(); router.replace('/login'); }} />
         )}
