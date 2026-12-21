@@ -112,15 +112,20 @@ export function TabScreen({ children }: { children: ReactNode }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
       <View style={st.top}>
-        {onHelp && (
-          <Pressable style={[st.help, { marginRight: 'auto' }]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+        {onHelp ? (
+          <Pressable style={st.help} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
             accessibilityRole="button" accessibilityLabel="Back">
             <Icon name="back" size={22} color={colors.primary} />
             <Text style={st.helpText}>Back</Text>
           </Pressable>
+        ) : (
+          <View style={st.brand} accessibilityRole="header" accessibilityLabel="UgaInsurance">
+            <View style={st.brandMark}><Icon name="shield" size={18} color="#ffffff" /></View>
+            <Text style={st.brandName}>UgaInsurance</Text>
+          </View>
         )}
         {onHelp ? null : (
-          <Pressable style={st.help} onPress={() => router.push('/help')} accessibilityRole="button" accessibilityLabel="Help">
+          <Pressable style={st.help} onPress={() => router.push('/help')} accessibilityRole="button" accessibilityLabel="Help and my account">
             <Icon name="help" size={22} color={colors.primary} />
             <Text style={st.helpText}>Help</Text>
           </Pressable>
@@ -151,7 +156,10 @@ const st = StyleSheet.create({
   bannerCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   pointLabel: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.ink },
-  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, minHeight: 44, alignItems: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 56, alignItems: 'center', backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 12 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  brandName: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
   help: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10 },
   helpText: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingTop: 8, paddingBottom: 6 },
