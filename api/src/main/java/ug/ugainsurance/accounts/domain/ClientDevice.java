@@ -5,6 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code client_devices}: devices a client has signed in on; a new device needs SMS code and PIN
+ * (SDD 5.2.1 ii).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the accounts services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "client_devices")
 public class ClientDevice {

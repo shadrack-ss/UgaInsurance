@@ -30,6 +30,15 @@ import ug.ugainsurance.applications.ProposalForms;
 import ug.ugainsurance.shared.security.CurrentActor;
 import ug.ugainsurance.shared.web.ApiException;
 
+/**
+ * HTTP face of Apply: GET /v1/products/{id}/form, POST /v1/applications, GET /v1/applications, GET
+ * /v1/applications/{id}, PATCH /v1/applications/{id}, PUT /v1/applications/{id}/beneficiaries and more.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to ClientApplications / ProposalForms, and returns what it gives back. Every
+ * rule, role check and state change lives in the service, so the same rule holds however it is reached (SDD
+ * 2.2).
+ */
 @RestController
 @Tag(name = "Apply")
 class ApplicationsController {

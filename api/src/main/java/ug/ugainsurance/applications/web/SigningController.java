@@ -13,6 +13,14 @@ import ug.ugainsurance.applications.ApplicationViews.Summary;
 import ug.ugainsurance.applications.Signing;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Sign: GET /v1/applications/{id}/summary, POST /v1/applications/{id}/confirm, POST
+ * /v1/applications/{id}/signing-code, POST /v1/applications/{id}/sign.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Signing, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Sign")
 class SigningController {

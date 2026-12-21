@@ -5,6 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code consent}: one consent given or refused, with the privacy notice version (FR-A-04,
+ * FR-A-09).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the privacy services; the table's checks and triggers (V7)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "consent")
 public class Consent {

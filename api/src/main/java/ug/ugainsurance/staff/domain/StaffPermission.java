@@ -5,6 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code staff_permission}: A permission given to one person, such as seeing health answers (SDD
+ * 5.2.2). Granting or withdrawing goes through approval (FK added in V7).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the staff services; the table's checks and triggers (V2)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "staff_permission")
 public class StaffPermission {

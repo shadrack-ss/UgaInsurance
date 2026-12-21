@@ -57,6 +57,10 @@ public class InsurerDirectory {
     /** Used when an insurer has not set its own privacy notice version yet. */
     public static final String DEFAULT_NOTICE_VERSION = "1.0";
 
+    /**
+     * Every request looks its insurer up and insurers change rarely, so the answer is kept for a minute. The
+     * cost: switching a module off for an insurer takes up to a minute to bite.
+     */
     private static final Duration CACHE_FOR = Duration.ofMinutes(1);
 
     private record Cached(Optional<InsurerInfo> info, Instant until) {

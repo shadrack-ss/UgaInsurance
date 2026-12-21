@@ -21,6 +21,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * HTTP face of Approvals: POST /v1/staff/approvals/{id}/approve, POST /v1/staff/approvals/{id}/reject.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (staff token, checked by SecurityConfig)
+ * who is calling, hands over to Approvals / StaffDirectory, and returns what it gives back. Every rule, role
+ * check and state change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @RequestMapping("/v1/staff/approvals")
 @Tag(name = "Approvals")

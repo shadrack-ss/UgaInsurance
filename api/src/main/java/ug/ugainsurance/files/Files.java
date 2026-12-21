@@ -31,7 +31,15 @@ import ug.ugainsurance.shared.web.ApiException;
 @Service
 public class Files {
 
+    /**
+     * A phone photo at normal quality is 1 to 4 MB, a scanned PDF a little more. 10 MB leaves room for both and
+     * stops one upload filling the disk.
+     */
     public static final long MAX_BYTES = 10L * 1024 * 1024;
+    /**
+     * A file is never public. A link works for 15 minutes (SDD 5.2.3 iv), so one pasted into a chat stops
+     * working before it can be passed around.
+     */
     public static final Duration LINK_LIFETIME = Duration.ofMinutes(15);
 
     public record FileInfo(UUID id, String contentType, long sizeBytes, String sha256, String scanStatus,

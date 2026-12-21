@@ -18,6 +18,14 @@ import ug.ugainsurance.staff.infrastructure.StaffUserRepository;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * HTTP face of Staff: GET /v1/staff/me, GET /v1/staff/security/refused-sign-ins.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (staff token, checked by SecurityConfig)
+ * who is calling, hands over to StaffUserRepository / HealthDataAccess / AuditLog / SignInAlerts, and returns
+ * what it gives back. Every rule, role check and state change lives in the service, so the same rule holds
+ * however it is reached (SDD 2.2).
+ */
 @RestController
 @RequestMapping("/v1/staff")
 @Tag(name = "Staff")

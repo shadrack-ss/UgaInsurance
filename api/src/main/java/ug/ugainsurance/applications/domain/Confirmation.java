@@ -5,6 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code confirmations}: proof a client saw and accepted a quote — the exact content version shown
+ * (settles disputes, NFR-C-01).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the applications services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "confirmations")
 public class Confirmation {

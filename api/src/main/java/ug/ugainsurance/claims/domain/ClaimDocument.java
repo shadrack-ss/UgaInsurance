@@ -7,6 +7,13 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.locationtech.jts.geom.Point;
 
+/**
+ * One row of {@code claim_documents}: photos and documents on a claim, with time, GPS and hash (FR-C-03).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the claims services; the table's checks and triggers (V6)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "claim_documents")
 public class ClaimDocument {

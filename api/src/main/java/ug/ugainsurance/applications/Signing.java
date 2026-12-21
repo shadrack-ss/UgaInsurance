@@ -63,11 +63,19 @@ import ug.ugainsurance.shared.web.ApiException;
 @Transactional
 public class Signing {
 
+    /**
+     * The signing rules of FR-P-07: a code works for 5 minutes, three wrong tries lock signing for 30 minutes, a
+     * new code cannot be asked for within a minute, and at most 5 are sent an hour. The lock is long on purpose:
+     * signing makes a contract, so a guess must be expensive.
+     */
     static final Duration CODE_LIFETIME = Duration.ofMinutes(5);
     static final Duration RESEND_AFTER = Duration.ofSeconds(60);
     static final Duration LOCK = Duration.ofMinutes(30);
     static final int MAX_TRIES = 3;
     static final int MAX_CODES_AN_HOUR = 5;
+    /**
+     * Times in SMS and on screen are Ugandan time, not the server's.
+     */
     private static final ZoneId KAMPALA = ZoneId.of("Africa/Kampala");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 

@@ -17,6 +17,10 @@ import java.util.Set;
 public class HealthDataAccess {
 
     public static final String PERMISSION = "health_data";
+    /**
+     * Only these two roles can hold the permission, and the grant screen offers it only to them: the content,
+     * finance and compliance roles never need to read an illness or an injury (SDD 5.2.2).
+     */
     static final Set<String> ELIGIBLE_ROLES = Set.of("underwriter", "claims_officer");
 
     private final StaffPermissionRepository permissions;

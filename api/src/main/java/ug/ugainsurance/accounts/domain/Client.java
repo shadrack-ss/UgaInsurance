@@ -7,6 +7,14 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * One row of {@code clients}: prospective clients and policyholders. The phone number is the login (FR-A-01,
+ * FR-A-03).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the accounts services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "clients")
 public class Client {

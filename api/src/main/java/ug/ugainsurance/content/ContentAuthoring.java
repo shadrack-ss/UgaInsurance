@@ -51,6 +51,9 @@ import java.util.stream.Collectors;
 @Service
 public class ContentAuthoring {
 
+    /**
+     * The kinds of card an editor can pick. The {@code cards} table check lists the same words.
+     */
     static final Set<String> CARD_TYPES = Set.of("covered", "not_covered", "limit", "waiting_period", "excess",
             "how_to_claim", "rights", "general");
 

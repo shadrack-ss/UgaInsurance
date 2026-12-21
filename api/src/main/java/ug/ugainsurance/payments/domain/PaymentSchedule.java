@@ -7,6 +7,13 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * One row of {@code payment_schedule}: instalments due on a policy (FR-M-05, FR-M-06).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the payments services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "payment_schedule")
 public class PaymentSchedule {
@@ -38,6 +45,17 @@ public class PaymentSchedule {
 
     @Column(name = "reminded_at")
     private OffsetDateTime remindedAt;
+
+    @Column(name = "late_notified_at")
+    private OffsetDateTime lateNotifiedAt;
+
+    public OffsetDateTime getLateNotifiedAt() {
+        return lateNotifiedAt;
+    }
+
+    public void setLateNotifiedAt(OffsetDateTime lateNotifiedAt) {
+        this.lateNotifiedAt = lateNotifiedAt;
+    }
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)

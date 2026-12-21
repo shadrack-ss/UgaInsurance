@@ -8,6 +8,14 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * One row of {@code policies}: the contract. Created at signing as awaiting_payment, so the client can see
+ * that cover starts only after payment (FR-M-02); becomes active when the payment is confirmed.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the applications services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "policies")
 public class Policy {

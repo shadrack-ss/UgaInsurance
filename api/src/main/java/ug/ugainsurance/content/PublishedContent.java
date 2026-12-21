@@ -156,6 +156,11 @@ public class PublishedContent {
         });
     }
 
+    /** Days a client has to pay a missed instalment before cover pauses (FR-M-06). */
+    public int graceDays(UUID productId) {
+        return products.findByIdAndInsurerId(productId, InsurerContext.require()).map(Product::getGraceDays).orElse(30);
+    }
+
     public Optional<ClaimRules> claimRules(UUID productId) {
         return products.findByIdAndInsurerId(productId, InsurerContext.require()).map(p -> {
             List<ClaimType> types = new ArrayList<>();

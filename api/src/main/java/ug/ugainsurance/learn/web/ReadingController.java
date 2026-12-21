@@ -19,6 +19,14 @@ import ug.ugainsurance.learn.ReadingAnalytics;
 import ug.ugainsurance.shared.security.Actor;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Learn: PUT /v1/reading/{versionId}, GET /v1/reading/{versionId}, GET /v1/reading, POST
+ * /v1/reading/{versionId}/checks/{checkId}, POST /v1/reading/events.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Reading / ReadingAnalytics, and returns what it gives back. Every rule, role
+ * check and state change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Learn")
 class ReadingController {

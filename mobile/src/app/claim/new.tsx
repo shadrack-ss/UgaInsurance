@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { ApiError } from '../../api';
 import { longDate, ugx } from '../../apply';
 import { Guide, claims, isoDaysAgo, newDraftId } from '../../claims';
+import { clearDraft, loadDraft, saveDraft, sendDraft } from '../../claimDraft';
 import { Step } from '../../components/apply';
 import { Icon } from '../../components/Icon';
 import { tones } from '../../components/learn';
@@ -20,10 +21,15 @@ const WHEN = [
  * Report a claim in guided steps (FR-C-01). The deadline and the checklist come first (FR-C-02),
  * counted from the day it happened. The draft ID is made once, so tapping Send twice, or sending
  * again after a dropped connection, never makes a second claim.
+ *
+ * What is typed is saved on the phone as it is typed, sealed (see claimDraft.ts), and put back when
+ * the screen opens again. With no connection, Send keeps the claim on the phone and it goes by itself
+ * when the Claims tab next sees a connection (FR-C-03, NFR-R-02).
  */
 export default function ReportClaim() {
   const { policyId } = useLocalSearchParams<{ policyId: string }>();
-  const draftId = useRef(newDraftId()).current;
+  const draftId = useRef(newDraftId());
+  const restored = useRef(false);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
   const [type_, setType] = useState<string | null>(null);
@@ -34,6 +40,20 @@ export default function ReportClaim() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Put back what was typed before, if this is the same policy
+  useEffect(() => {
+    loadDraft().then((d) => {
+      if (d && d.policyId === policyId) {
+        draftId.current = d.draftId;
+        setType(d.type);
+        setTyped(d.date ?? '');
+        setDescription(d.description);
+        setAmount(d.amount);
+      }
+      restored.current = true;
+    });
+  }, [policyId]);
+
   const date = typed.trim() ? typed.trim() : daysAgo === null ? null : isoDaysAgo(daysAgo);
   const dateOk = !!date && /^\d{4}-\d{2}-\d{2}$/.test(date);
 
@@ -42,20 +62,34 @@ export default function ReportClaim() {
       .catch((e: ApiError) => setError(e.message));
   }, [policyId, date, dateOk]);
 
+  // Save as it is typed, a moment after the last key, once the old draft has been put back
+  useEffect(() => {
+    if (!restored.current || (!description && !type_ && !typed && daysAgo === null)) return;
+    const t = setTimeout(() => {
+      saveDraft({ draftId: draftId.current, policyId, type: type_, date: dateOk ? date : null, description, amount, waiting: false,
+        savedAt: '' }).catch(() => undefined);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [policyId, type_, date, dateOk, typed, daysAgo, description, amount]);
+
   const chosen = guide?.types.find((t) => t.code === type_);
 
   async function send() {
     setBusy(true);
     setError(null);
+    const draft = { draftId: draftId.current, policyId, type: type_, date, description, amount, waiting: true, savedAt: '' };
     try {
-      const incidentAt = date === isoDaysAgo(0) ? new Date().toISOString() : new Date(`${date}T12:00:00`).toISOString();
-      const claim = await claims.report(draftId, {
-        policyId, type: type_!, incidentAt, description: description.trim(),
-        amountClaimedUgx: amount.trim() ? Number(amount.replace(/\D/g, '')) : undefined,
-      });
+      const claim = await sendDraft(draft);
+      await clearDraft();
       router.replace(`/claim/${claim.id}?sent=1`);
     } catch (e) {
-      setError((e as ApiError).message);
+      if ((e as ApiError).code === 'offline') {
+        // No signal: keep the claim on the phone, and send it when the Claims tab sees a connection
+        await saveDraft(draft);
+        router.replace('/claims?saved=1');
+      } else {
+        setError((e as ApiError).message);
+      }
     } finally {
       setBusy(false);
     }

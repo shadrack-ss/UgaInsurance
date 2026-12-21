@@ -27,6 +27,14 @@ import ug.ugainsurance.claims.ClaimViews.ReportInput;
 import ug.ugainsurance.claims.ClientClaims;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Claims: GET /v1/policies/{id}/claim-guide, POST /v1/claims, GET /v1/claims, GET
+ * /v1/claims/{id}, POST /v1/claims/{id}/files, POST /v1/claims/{id}/documents-sent and more.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to ClientClaims, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Claims")
 class ClaimsController {
@@ -83,6 +91,15 @@ class ClaimsController {
     @Operation(summary = "Write to the claims officer (FR-C-06)")
     ClientClaim message(@PathVariable UUID id, @RequestBody MessageInput in) {
         return claims.message(client(), id, in == null ? null : in.body());
+    }
+
+    @PostMapping("/v1/claims/{id}/review")
+    @Operation(summary = "Ask for a declined claim to be looked at again by another officer, within 30 days (FR-C-12)")
+    ClientClaim review(@PathVariable UUID id, @RequestBody ReviewInput in) {
+        return claims.requestReview(client(), id, in == null ? null : in.why());
+    }
+
+    record ReviewInput(String why) {
     }
 
     private UUID client() {

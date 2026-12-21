@@ -5,6 +5,13 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code messages}: messages between the client and claims staff on a claim (FR-C-06).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the claims services; the table's checks and triggers (V6)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "messages")
 public class Message {

@@ -20,6 +20,9 @@ import ug.ugainsurance.staff.HealthDataAccess;
 @Component
 class ClaimPayoutApproval implements ApprovalHandler {
 
+    /**
+     * The name must be one the {@code approval} table allows (V7). A new kind of approval needs a migration first.
+     */
     static final String ACTION = "claim_approve_above_limit";
 
     private final ClaimRepository claims;

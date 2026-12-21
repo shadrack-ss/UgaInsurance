@@ -60,6 +60,9 @@ class ClaimsTests {
     ClientTokens tokens;
 
     @Autowired
+    ClaimFollowUp followUp;
+
+    @Autowired
     StaffSignInService signIn;
 
     @Autowired
@@ -388,6 +391,91 @@ class ClaimsTests {
     }
 
     // ---- claim helpers ----
+
+    @Test
+    void aClaimPastItsTargetIsFlaggedOnceAndShownAsOverdue() throws Exception {
+        String client = client();
+        String id = reportedClaim(client, activePolicy(client), "draft-overdue-01", 3);
+        staff(post("/v1/staff/claims/" + id + "/take"), null, StaffAuth.CLAIMS_OFFICER).andExpect(status().isOk());
+        followUp.flagOverdue();
+        assertThat(jdbc.queryForObject("select overdue_flagged_at from claims where id = ?::uuid", Object.class, id)).isNull();
+        jdbc.update("update claims set target_due_at = now() - interval '1 day' where id = ?::uuid", id);
+        followUp.flagOverdue();
+        assertThat(jdbc.queryForObject("select overdue_flagged_at from claims where id = ?::uuid", Object.class, id)).isNotNull();
+        staff(get("/v1/staff/claims/" + id), null, StaffAuth.CLAIMS_OFFICER).andExpect(jsonPath("$.overdue").value(true));
+        // Flagged once: the time does not move on the next run
+        Object first = jdbc.queryForObject("select overdue_flagged_at from claims where id = ?::uuid", Object.class, id);
+        followUp.flagOverdue();
+        assertThat(jdbc.queryForObject("select overdue_flagged_at from claims where id = ?::uuid", Object.class, id)).isEqualTo(first);
+    }
+
+    @Test
+    void whileDocumentsAreAskedForTheClaimIsNeverOverdue() throws Exception {
+        String client = client();
+        String id = reportedClaim(client, activePolicy(client), "draft-overdue-02", 3);
+        staff(post("/v1/staff/claims/" + id + "/take"), null, StaffAuth.CLAIMS_OFFICER).andExpect(status().isOk());
+        staff(post("/v1/staff/claims/" + id + "/request-documents"),
+                Map.of("note", "Please send the burial permit", "dueDays", 7), StaffAuth.CLAIMS_OFFICER)
+                .andExpect(status().isOk());
+        jdbc.update("update claims set target_due_at = now() - interval '1 day' where id = ?::uuid", id);
+        followUp.flagOverdue();
+        assertThat(jdbc.queryForObject("select overdue_flagged_at from claims where id = ?::uuid", Object.class, id)).isNull();
+    }
+
+    @Test
+    void aDeclinedClaimCanBeReviewedOnceByADifferentOfficer() throws Exception {
+        String client = client();
+        String id = declinedClaim(client, "draft-review-001");
+        call(get("/v1/claims/" + id), null, client).andExpect(jsonPath("$.reviewUntil").isNotEmpty())
+                .andExpect(jsonPath("$.reviewRequested").value(false));
+        call(post("/v1/claims/" + id + "/review"), Map.of("why", "short"), client)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("invalid_reason"));
+        call(post("/v1/claims/" + id + "/review"), Map.of("why", "The policy was bought months before my father died."), client)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("under_assessment"))
+                .andExpect(jsonPath("$.reviewRequested").value(true)).andExpect(jsonPath("$.reviewUntil").doesNotExist());
+        // The officer who proposed the decline cannot take the review; another can
+        staff(post("/v1/staff/claims/" + id + "/take"), null, StaffAuth.CLAIMS_OFFICER)
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("different_officer_required"));
+        staff(post("/v1/staff/claims/" + id + "/take"), null, StaffAuth.CLAIMS_OFFICER2).andExpect(status().isOk());
+        // One review per decision
+        call(post("/v1/claims/" + id + "/review"), Map.of("why", "Please look at it again, I have more proof."), client)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("review_not_possible"));
+        // A claim being reviewed is not auto-closed
+        jdbc.update("update claims set decided_at = now() - interval '40 days' where id = ?::uuid", id);
+        followUp.closeOld();
+        assertThat(jdbc.queryForObject("select status from claims where id = ?::uuid", String.class, id)).isEqualTo("under_assessment");
+    }
+
+    @Test
+    void aDeclinedClaimNobodyDisputedClosesAfterThirtyDaysAndTheReviewWindowEndsWithIt() throws Exception {
+        String client = client();
+        String id = declinedClaim(client, "draft-autoclose1");
+        jdbc.update("update claims set decided_at = now() - interval '29 days' where id = ?::uuid", id);
+        followUp.closeOld();
+        assertThat(jdbc.queryForObject("select status from claims where id = ?::uuid", String.class, id)).isEqualTo("declined");
+        jdbc.update("update claims set decided_at = now() - interval '31 days' where id = ?::uuid", id);
+        call(post("/v1/claims/" + id + "/review"), Map.of("why", "I would like this looked at again, please."), client)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("review_not_possible"));
+        followUp.closeOld();
+        call(get("/v1/claims/" + id), null, client).andExpect(jsonPath("$.status").value("closed"));
+        assertThat(jdbc.queryForObject("select closed_at from claims where id = ?::uuid", Object.class, id)).isNotNull();
+        assertThat(jdbc.queryForList("select body from notifications where client_id = ? and template = 'claim_closed'", String.class,
+                clients.get(0))).isNotEmpty();
+    }
+
+    /** A claim declined by the first officer and agreed by the second, as the client sees it. */
+    private String declinedClaim(String client, String draft) throws Exception {
+        String id = reportedClaim(client, activePolicy(client), draft, 3);
+        staff(post("/v1/staff/claims/" + id + "/take"), null, StaffAuth.CLAIMS_OFFICER).andExpect(status().isOk());
+        staff(post("/v1/staff/claims/" + id + "/decline"),
+                Map.of("clause", "Clause 5.2 - Waiting period", "reason", "The insured person died within the six-month waiting period."),
+                StaffAuth.CLAIMS_OFFICER).andExpect(status().isOk());
+        String approval = jdbc.queryForObject("select id::text from approval where entity = 'claims' and entity_id = ?::uuid and status = 'pending'",
+                String.class, id);
+        staff(post("/v1/staff/approvals/" + approval + "/approve"), Map.of("reason", "Clause applies"), StaffAuth.CLAIMS_OFFICER2)
+                .andExpect(status().isOk());
+        return id;
+    }
 
     private Map<String, Object> report(String policy, String draftId, int daysAgo) {
         return Map.of("clientDraftId", draftId, "policyId", policy, "type", "death_of_insured",

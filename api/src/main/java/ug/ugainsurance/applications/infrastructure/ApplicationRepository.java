@@ -10,6 +10,16 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import ug.ugainsurance.applications.domain.Application;
 
+/**
+ * Reads and writes {@link Application} rows. Finders: {@code findByIdAndInsurerId}, {@code findByClientIdOrderByCreatedAtDesc},
+ * {@code findByInsurerIdAndStatusInOrderBySubmittedAtAsc}, {@code
+ * findByInsurerIdAndStatusAndDecidedAtAfterOrderByDecidedAtDesc}, {@code countByAssignedToIdAndStatusIn},
+ * {@code findOpen}, {@code findByStatus}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
 
     Optional<Application> findByIdAndInsurerId(UUID id, UUID insurerId);

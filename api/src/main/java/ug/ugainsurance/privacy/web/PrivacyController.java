@@ -9,6 +9,13 @@ import org.springframework.web.bind.annotation.RestController;
 import ug.ugainsurance.privacy.Consents;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Privacy: GET /v1/privacy/notice, POST /v1/me/consents.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Consents, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Privacy")
 class PrivacyController {

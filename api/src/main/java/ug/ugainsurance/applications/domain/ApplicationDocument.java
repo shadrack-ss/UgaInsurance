@@ -7,6 +7,14 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.locationtech.jts.geom.Point;
 
+/**
+ * One row of {@code application_documents}: uploads on an application — ID, photos with time and GPS, documents
+ * (FR-P-02).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the applications services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "application_documents")
 public class ApplicationDocument {

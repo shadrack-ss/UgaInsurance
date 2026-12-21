@@ -24,6 +24,9 @@ import ug.ugainsurance.staff.StaffDirectory;
 @Component
 class ApplicationParts {
 
+    /**
+     * How many instalments make a year for each way to pay. The yearly premium is divided by this (FR-P-04, FR-M-05).
+     */
     static final Map<String, Integer> PAYMENTS_A_YEAR = Map.of("monthly", 12, "quarterly", 4, "half_yearly", 2, "yearly", 1);
 
     private final ApplicationDocumentRepository documents;

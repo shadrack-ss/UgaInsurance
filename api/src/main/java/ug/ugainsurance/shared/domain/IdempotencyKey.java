@@ -9,6 +9,14 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code idempotency_keys}: stored responses for requests carrying an Idempotency-Key, kept 24
+ * hours (SDD 3.5).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the shared services; the table's checks and triggers (V5)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "idempotency_keys")
 public class IdempotencyKey {

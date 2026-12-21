@@ -9,6 +9,14 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.locationtech.jts.geom.Point;
 
+/**
+ * One row of {@code claims}: one claim on a policy (9 states, SDD 3.2.4; Draft lives only on the phone). A
+ * late claim is accepted and marked late; the system never auto-declines.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the claims services; the table's checks and triggers (V6)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "claims")
 public class Claim {
@@ -444,4 +452,10 @@ public class Claim {
     public void setDocsRepliedAt(OffsetDateTime v) { this.docsRepliedAt = v; }
     public String getPaidReference() { return paidReference; }
     public void setPaidReference(String v) { this.paidReference = v; }
+
+    @Column(name = "overdue_flagged_at")
+    private OffsetDateTime overdueFlaggedAt;
+
+    public OffsetDateTime getOverdueFlaggedAt() { return overdueFlaggedAt; }
+    public void setOverdueFlaggedAt(OffsetDateTime v) { this.overdueFlaggedAt = v; }
 }

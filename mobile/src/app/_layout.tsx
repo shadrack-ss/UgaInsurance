@@ -13,6 +13,14 @@ import { colors } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * The shell every phone screen sits in: loads the fonts, hides the splash screen when they are ready, and
+ * locks the app after 5 minutes without a touch.
+ *
+ * The lock is a rule of the app, not a courtesy (SDD 5.2.1): a phone left on a table with a policy and a
+ * claim open must ask for the PIN or fingerprint again. It checks every 15 seconds while the app is open and
+ * again the moment the app comes back to the front, because a timer does not run while the phone is asleep.
+ */
 export default function RootLayout() {
   const [loaded] = useFonts({
     Domine_700Bold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold,

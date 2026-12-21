@@ -10,6 +10,13 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import ug.ugainsurance.applications.domain.Quote;
 
+/**
+ * Reads and writes {@link Quote} rows. Finders: {@code findByApplicationIdOrderByCreatedAtDesc}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface QuoteRepository extends JpaRepository<Quote, UUID> {
 
     List<Quote> findByApplicationIdOrderByCreatedAtDesc(UUID applicationId);

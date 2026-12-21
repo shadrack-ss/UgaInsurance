@@ -12,6 +12,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import ug.ugainsurance.files.Files;
 
+/**
+ * HTTP face of Files: GET /v1/files/{id}/content.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Files, and returns what it gives back. Every rule, role check and state change
+ * lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Files")
 class FileContentController {

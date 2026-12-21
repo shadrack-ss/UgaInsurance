@@ -6,6 +6,14 @@ import ug.ugainsurance.staff.domain.StaffUser;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Reads and writes {@link StaffUser} rows. Finders: {@code findByInsurerIdAndIdpSubject}, {@code
+ * findByInsurerIdAndRoleAndRemovedAtIsNull}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface StaffUserRepository extends JpaRepository<StaffUser, UUID> {
 
     /** Staff are found by the provider's user ID, never by email (SDD 5.2.1 iv). */

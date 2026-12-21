@@ -34,6 +34,10 @@ import java.util.stream.Collectors;
 @Service
 public class StaffSignInService implements StaffSignIn {
 
+    /**
+     * Why a staff sign-in was refused. The dashboard shows a different message for each and the audit log keeps
+     * the code, so an administrator can tell a mistyped account from a stranger (FR-S-19).
+     */
     public static final String WRONG_DOMAIN = "wrong_domain";
     public static final String NO_ACCESS = "no_access";
     public static final String SECOND_FACTOR = "second_factor_required";

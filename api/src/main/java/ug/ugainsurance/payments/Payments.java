@@ -320,6 +320,11 @@ public class Payments {
             schedule.save(row);
             p.setPaymentSchedule(row);
         }
+        // Paying what was overdue brings a policy in grace or paused back to active (FR-M-06)
+        if (Set.of("grace_period", "paused").contains(policy.status())
+                && schedule.findByPolicyIdOrderByDueDateAsc(policy.id()).stream().noneMatch(s -> "late".equals(s.getStatus()))) {
+            policies.resume(policy.id());
+        }
         payments.save(p);
         audit.record(Actor.SYSTEM, "payment_received", "payments", p.getId(), Map.of("receipt", p.getReceiptNo()));
         String phone = clients.find(p.getClientId()).map(ClientDirectory.Person::phone).orElse(p.getPayerPhone());
@@ -374,7 +379,7 @@ public class Payments {
         if (Policies.AWAITING_PAYMENT.equals(p.status())) {
             return Optional.of(new Due(p.instalmentUgx(), p.startDate()));
         }
-        if (Policies.ACTIVE.equals(p.status()) || "grace_period".equals(p.status())) {
+        if (Set.of(Policies.ACTIVE, "grace_period", "paused").contains(p.status())) {
             return schedule.findByPolicyIdOrderByDueDateAsc(p.id()).stream()
                     .filter(s -> !"paid".equals(s.getStatus()))
                     .min(Comparator.comparing(PaymentSchedule::getDueDate))
@@ -443,7 +448,7 @@ public class Payments {
             case "awaiting_payment" -> "Waiting for the first payment";
             case "active" -> "Active";
             case "grace_period" -> "Payment overdue";
-            case "paused" -> "Paused";
+            case "paused" -> "Cover paused";
             case "cancelled" -> "Cancelled";
             case "expired" -> "Ended";
             default -> status;

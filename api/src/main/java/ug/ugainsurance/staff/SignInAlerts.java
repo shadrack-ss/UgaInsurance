@@ -20,6 +20,9 @@ import java.util.Map;
 @Service
 public class SignInAlerts {
 
+    /**
+     * The audit action a refused sign-in is recorded under; the administrator's list reads by it (SDD 5.2.1 iv).
+     */
     static final String ACTION = "staff_sign_in_refused";
 
     public record Refusal(String reason, String account, String provider, OffsetDateTime at) {

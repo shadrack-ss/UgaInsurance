@@ -11,6 +11,14 @@ import org.springframework.data.jpa.repository.Query;
 import jakarta.persistence.LockModeType;
 import ug.ugainsurance.payments.domain.Payment;
 
+/**
+ * Reads and writes {@link Payment} rows. Finders: {@code findByIdAndInsurerId}, {@code findByPolicyIdOrderByInitiatedAtDesc},
+ * {@code findByPolicyIdAndStatusIn}, {@code findByStatusInAndInitiatedAtAfter}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByIdAndInsurerId(UUID id, UUID insurerId);

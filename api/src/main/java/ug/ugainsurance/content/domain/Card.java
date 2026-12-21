@@ -12,6 +12,13 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * One row of {@code cards}: one card — at most 60 words (NFR-U-01), naming the clauses it summarises (FR-L-06).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the content services; the table's checks and triggers (V3)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "cards")
 public class Card {

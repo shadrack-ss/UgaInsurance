@@ -9,6 +9,15 @@ import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code audit_events}: append-only audit log of every staff and system action on client data. Each
+ * row stores the hash of the previous row, so a later change breaks the chain (SDD 5.2.4).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * Rows are never changed once written: the database refuses an update or delete. The rules for this record
+ * live in the audit services; the table's checks and triggers (V7) hold the line if a service
+ * ever gets one wrong.
+ */
 @Entity
 @Immutable
 @Table(name = "audit_events")

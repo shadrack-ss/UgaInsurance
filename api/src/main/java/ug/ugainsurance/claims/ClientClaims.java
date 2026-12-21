@@ -46,9 +46,30 @@ import ug.ugainsurance.shared.web.ApiException;
 @Transactional
 public class ClientClaims {
 
+    /**
+     * Dates are counted in Ugandan time, not the server's: a claim reported at 1 a.m. on the 31st is the 31st
+     * by the client's calendar, and that decides whether it is late.
+     */
     static final ZoneId KAMPALA = ZoneId.of("Africa/Kampala");
+    /**
+     * A claim can be reported while the policy is active or in its grace period after a missed instalment.
+     * Awaiting payment, paused and cancelled policies give no cover.
+     */
     static final Set<String> IN_FORCE = Set.of("active", "grace_period");
+    /**
+     * What the phone makes for a draft: 8 to 64 letters, digits, "-" and "_". Nothing else is accepted, so the
+     * ID can never be a path or a query.
+     */
+    /**
+     * Days after a decline in which the client can ask for a review, and after which an undisputed declined claim
+     * closes (SRS FR-C-12). Thirty matches the complaint reply time the insurer already promises.
+     */
+    static final int REVIEW_WINDOW_DAYS = 30;
+
     private static final Pattern DRAFT_ID = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
+    /**
+     * Longitude and latitude in GPS terms (SRID 4326), the system the {@code geography} columns use.
+     */
     private static final GeometryFactory GEO = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final ClaimRepository claims;
@@ -226,6 +247,38 @@ public class ClientClaims {
         return view(c);
     }
 
+    /**
+     * The client can ask for a second look at a declined claim for 30 days after the decision (FR-C-12). It
+     * reopens the claim for a different officer. Asking again is refused: one review per decision.
+     */
+    public ClientClaim requestReview(UUID clientId, UUID id, String why) {
+        Claim c = own(clientId, id);
+        if (!ClaimStates.DECLINED.equals(c.getStatus()) || reviewUntil(c) == null) {
+            throw ApiException.conflict("review_not_possible", c.getReviewRequestedAt() != null
+                    ? "A review of this decision was already asked for"
+                    : "A review can only be asked for within " + REVIEW_WINDOW_DAYS + " days of a declined claim");
+        }
+        String text = why == null ? "" : why.trim();
+        if (text.length() < 10 || text.length() > 1000) {
+            throw ApiException.badRequest("invalid_reason", "Say what you want looked at again, in 10 to 1,000 characters", "why");
+        }
+        c.setReviewRequestedAt(OffsetDateTime.now());
+        c.setAssignedToId(null);
+        // The old reason and clause stay on the record; the new officer writes a fresh decision
+        states.move(c, ClaimStates.UNDER_ASSESSMENT, Actor.client(clientId), "claim_review_requested", text);
+        claims.save(c);
+        return view(c);
+    }
+
+    /** Until when a review can be asked for; null when it cannot (not declined, already asked, or too late). */
+    static OffsetDateTime reviewUntil(Claim c) {
+        if (!ClaimStates.DECLINED.equals(c.getStatus()) || c.getReviewRequestedAt() != null || c.getDecidedAt() == null) {
+            return null;
+        }
+        OffsetDateTime until = c.getDecidedAt().plusDays(REVIEW_WINDOW_DAYS);
+        return until.isAfter(OffsetDateTime.now()) ? until : null;
+    }
+
     // ---- views ----
 
     private ClientClaim view(Claim c) {
@@ -239,7 +292,8 @@ public class ClientClaims {
                 c.getReportedAt(), parts.docsRequest(c), parts.checklist(type, docs), parts.documents(docs, true),
                 parts.messages(c, "client"), parts.decision(c), c.getOverdueReason(), open,
                 !ClaimStates.CLOSED.equals(c.getStatus()), policies.beneficiaries(c.getPolicyId()),
-                c.getUpdatedAt() == null ? c.getReportedAt() : c.getUpdatedAt());
+                c.getUpdatedAt() == null ? c.getReportedAt() : c.getUpdatedAt(), reviewUntil(c),
+                c.getReviewRequestedAt() != null);
     }
 
     private Claim own(UUID clientId, UUID id) {

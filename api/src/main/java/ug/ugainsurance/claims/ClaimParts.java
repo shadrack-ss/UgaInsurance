@@ -36,10 +36,24 @@ import ug.ugainsurance.staff.StaffDirectory;
 @Component
 class ClaimParts {
 
+    /**
+     * The same cap as an application. A claim with 30 files is more than an officer reads, and the limit stops a
+     * stuck retry loop from filling the disk.
+     */
     static final int MAX_DOCUMENTS = 30;
+    /**
+     * What a file can be called. The database check in V16 lists the same words.
+     */
     static final Set<String> CLIENT_KINDS = Set.of("damage_photo", "police_report", "medical_report", "invoice",
             "driving_permit", "death_certificate", "burial_permit", "id_copy", "document", "other");
+    /**
+     * The adjuster's report can only be added by staff, so a client cannot pass a document off as the
+     * insurer's own.
+     */
     static final Set<String> STAFF_KINDS = Set.of("adjuster_report", "document", "other");
+    /**
+     * Longitude and latitude in GPS terms (SRID 4326), the system the {@code geography} columns use.
+     */
     private static final GeometryFactory GEO = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final ClaimDocumentRepository documents;

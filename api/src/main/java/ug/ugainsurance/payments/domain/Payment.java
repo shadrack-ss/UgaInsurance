@@ -7,6 +7,15 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * One row of {@code payments}: one mobile money collection. Money goes to the insurer's merchant account;
+ * UgaInsurance holds none. Initiated -> Pending -> Successful | Failed (provider said no) | Timed out (no
+ * answer in 10 minutes). A retry is a new row; only a Successful payment activates a policy.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the payments services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "payments")
 public class Payment {

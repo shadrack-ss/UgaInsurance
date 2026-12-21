@@ -10,6 +10,13 @@ import ug.ugainsurance.accounts.infrastructure.ClientRepository;
 import ug.ugainsurance.privacy.Consents;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Client sign-in: GET /v1/me.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to ClientRepository / Consents, and returns what it gives back. Every rule, role
+ * check and state change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Client sign-in")
 class MeController {

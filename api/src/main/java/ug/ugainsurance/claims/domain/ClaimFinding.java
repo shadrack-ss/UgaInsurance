@@ -7,6 +7,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * One row of {@code claim_findings}: findings of a loss adjuster, assessor or investigator, recorded by the
+ * claims officer. These parties have no accounts (FR-C-14, SDD 5.2.2).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the claims services; the table's checks and triggers (V6)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "claim_findings")
 public class ClaimFinding {

@@ -11,6 +11,12 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code insurers}: one licensed insurer using the platform. Every other table carries insurer_id.
+ *
+ * <p>Mapping only. The rules for this record live in the configuration services; the table's checks and
+ * triggers (V1) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "insurers")
 public class Insurer {

@@ -16,6 +16,10 @@ public class MockSmsGateway implements SmsGateway {
     public record Sent(String msisdn, String message, String senderId, OffsetDateTime at) {
     }
 
+    /**
+     * How many messages the in-memory outbox keeps: enough to read the code just sent while testing, small enough
+     * that a dev server left running all week does not grow.
+     */
     private static final int KEEP = 50;
     private final Deque<Sent> outbox = new ArrayDeque<>();
 

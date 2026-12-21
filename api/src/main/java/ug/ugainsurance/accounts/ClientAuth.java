@@ -33,8 +33,20 @@ import java.util.UUID;
 @Service
 public class ClientAuth {
 
+    /**
+     * Refresh tokens last 30 days and are replaced each time they are used (SDD 5.2.1 iii): a phone used every
+     * week never asks for the PIN again, one left untouched for a month does.
+     */
     static final Duration REFRESH_LIFETIME = Duration.ofDays(30);
+    /**
+     * Five wrong PINs lock log-in. A 4-digit PIN has only 10,000 values, so it is this limit, not the length
+     * of the PIN, that stops guessing.
+     */
     static final int MAX_PIN_TRIES = 5;
+    /**
+     * Five tries every 30 minutes is about 240 guesses a day against 10,000 possible PINs: slow enough to be
+     * pointless, short enough that a client who forgot is not stuck. The SMS PIN reset works at once.
+     */
     static final Duration PIN_LOCK = Duration.ofMinutes(30);
 
     public record Device(String deviceId, String platform) {
@@ -59,6 +71,9 @@ public class ClientAuth {
     private final SmsCodes codes;
     private final SecureRandom random = new SecureRandom();
 
+    /**
+     * The four languages the app is written for: English, Luganda, Runyankole and Swahili (NFR-L-01).
+     */
     static final java.util.Set<String> LANGUAGES = java.util.Set.of("en", "lg", "nyn", "sw");
 
     public ClientAuth(ClientRepository clients, ClientDeviceRepository devices, RefreshTokenRepository refreshTokens,

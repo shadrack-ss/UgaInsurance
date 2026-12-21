@@ -8,6 +8,14 @@ import ug.ugainsurance.notifications.SmsSender;
 
 import java.util.Optional;
 
+/**
+ * Chooses how an SMS leaves the building: the mock outbox, or EgoSMS once credentials are set.
+ *
+ * <p>The mock is always built, so development and every test run without a provider, and so a message
+ * is never sent to a real phone by accident. The live gateway is built only when the EgoSMS username is
+ * set ({@code EGOSMS_USERNAME}); {@link SmsSender} then decides, per message, whether to really send
+ * (live), keep it back (demo-blocked) or send only to an allow-list of numbers (EIR-03).
+ */
 @Configuration
 @EnableConfigurationProperties(SmsProperties.class)
 class SmsConfig {

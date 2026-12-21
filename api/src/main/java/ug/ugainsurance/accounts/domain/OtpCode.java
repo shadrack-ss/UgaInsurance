@@ -6,6 +6,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * One row of {@code otp_codes}: one-time SMS codes — 6 digits, 5 minutes, at most 5 tries, 3 resends an hour
+ * (SDD 5.2.1 i).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the accounts services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "otp_codes")
 public class OtpCode {

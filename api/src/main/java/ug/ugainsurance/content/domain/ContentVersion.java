@@ -11,6 +11,14 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code content_versions}: one version of a product's plain-language content in one language.
+ * Draft -> In review -> Approved -> Published -> Retired; a published version is never edited.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the content services; the table's checks and triggers (V3)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "content_versions")
 public class ContentVersion {

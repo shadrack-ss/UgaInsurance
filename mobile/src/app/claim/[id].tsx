@@ -23,6 +23,8 @@ export default function ClaimScreen() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [text, setText] = useState('');
+  const [why, setWhy] = useState('');
+  const [asking, setAsking] = useState(false);
 
   const load = useCallback(() => {
     claims.get(id).then(setClaim).catch((e: ApiError) => setError(e.message));
@@ -50,6 +52,19 @@ export default function ClaimScreen() {
       if (!picked) return;
       setBusy(true);
       setClaim(await uploadClaimFile(c.id, picked, line));
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function review() {
+    setBusy(true);
+    setError(null);
+    try {
+      setClaim(await claims.requestReview(c.id, why.trim()));
+      setAsking(false);
     } catch (e) {
       setError((e as ApiError).message);
     } finally {
@@ -114,8 +129,21 @@ export default function ClaimScreen() {
           <Body>{d.reason}</Body>
           <Row label="Policy clause" value={d.clause ?? ''} />
           <Text style={type.small}>{d.howToComplain}</Text>
+          {c.reviewUntil && !asking && (
+            <Button label="Ask for a review" onPress={() => setAsking(true)} />
+          )}
+          {c.reviewUntil && <Text style={type.small}>You can ask for another officer to look again until {longDate(c.reviewUntil)}.</Text>}
+          {asking && (
+            <>
+              <TextInput value={why} onChangeText={setWhy} multiline maxLength={1000} style={s.reviewBox} textAlignVertical="top"
+                accessibilityLabel="What should be looked at again" placeholder="Tell us what you want looked at again."
+                placeholderTextColor={colors.textMuted} />
+              <Button label="Send for review" busy={busy} disabled={why.trim().length < 10} onPress={review} />
+            </>
+          )}
         </Card>
       )}
+      {c.reviewRequested && c.status !== 'declined' && <Note icon="info">You asked for a review. A different officer is looking at your claim again.</Note>}
       {(d?.outcome === 'approved' || d?.outcome === 'paid') && (
         <Card style={{ gap: 8 }}>
           <Eyebrow color={tones.covered.dot}>{d.outcome === 'paid' ? 'PAID' : 'APPROVED'}</Eyebrow>
@@ -211,6 +239,8 @@ export default function ClaimScreen() {
 }
 
 const s = StyleSheet.create({
+  reviewBox: { minHeight: 90, backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12,
+    fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
   eyebrow: { fontFamily: fonts.extrabold, fontSize: 12, letterSpacing: 1, color: colors.accent },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.primarySoft },
   badgeText: { fontFamily: fonts.bold, fontSize: 12, color: colors.primary },

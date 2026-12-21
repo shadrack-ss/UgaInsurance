@@ -28,10 +28,29 @@ import java.util.UUID;
 @Service
 public class SmsCodes {
 
+    /**
+     * What a code can be for. A code made for one purpose is refused for another, so a code read out for
+     * signing up cannot reset a PIN.
+     */
     public static final Set<String> PURPOSES = Set.of("register", "new_device", "reset_pin");
+    /**
+     * Five minutes (SDD 5.2.1 i): long enough to read an SMS on a slow network, too short to be worth stealing.
+     */
     static final Duration LIFETIME = Duration.ofMinutes(5);
+    /**
+     * A new code cannot be asked for within 60 seconds. It stops a double tap from sending two SMS and
+     * costing two messages.
+     */
     static final Duration RESEND_AFTER = Duration.ofSeconds(60);
+    /**
+     * Five wrong guesses and the code is dead: a 6-digit code has a million values, so five tries is a one in
+     * 200,000 chance.
+     */
     static final int MAX_TRIES = 5;
+    /**
+     * The first code and the 3 resends an hour of SDD 5.2.1 i. It also caps what a stranger typing
+     * someone else's number can cost the insurer in SMS.
+     */
     static final int MAX_PER_HOUR = 4;
     /** Codes one sender address may ask for in an hour, across all numbers (stops SMS pumping). */
     static final int MAX_PER_IP_PER_HOUR = 10;

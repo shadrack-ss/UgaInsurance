@@ -6,6 +6,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * One row of {@code signing_record}: E-signature evidence (FR-P-07, FR-P-10) — code hashed, 5 minutes, 3 tries
+ * then 30-minute lock.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the applications services; the table's checks and triggers (see the
+ * migrations) hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "signing_record")
 public class SigningRecord {

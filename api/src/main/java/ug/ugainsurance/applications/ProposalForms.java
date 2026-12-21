@@ -26,7 +26,14 @@ import ug.ugainsurance.shared.web.ApiException;
 @Service
 public class ProposalForms {
 
+    /**
+     * Shown beside every material question and the declaration (FR-P-03): the client is told, before answering,
+     * what a false answer can cost.
+     */
     public static final String FALSE_ANSWER_WARNING = "A false answer can cancel your cover.";
+    /**
+     * The longest free-text answer. Answers are kept in one JSON column, so one box cannot grow it without limit.
+     */
     static final int MAX_TEXT = 500;
 
     public record Field(String key, String label, String type, boolean required, List<String> options,

@@ -17,6 +17,9 @@ import ug.ugainsurance.shared.web.ApiException;
 @Component
 class ApplicationStates {
 
+    /**
+     * The state names are what {@code applications.status} holds, and the database check lists the same twelve.
+     */
     static final String DRAFT = "draft";
     static final String SUBMITTED = "submitted";
     static final String INFO_REQUESTED = "info_requested";

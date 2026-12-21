@@ -10,6 +10,13 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code checks}: A one-tap comprehension check on a critical card (FR-L-05, SDD 3.2.1 iii).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the content services; the table's checks and triggers (V3)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "checks")
 public class Check {

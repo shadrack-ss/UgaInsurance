@@ -9,6 +9,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Reads and writes {@link ContentVersion} rows. Finders: {@code findByIdAndInsurerId}, {@code
+ * findByProductIdOrderByVersionNoDesc}, {@code findByProductIdAndLanguageOrderByVersionNoDesc}, {@code
+ * findByProductIdAndLanguageAndStatus}, {@code findByInsurerIdAndStatusOrderBySubmittedAtAsc}, {@code
+ * findByStatusAndPublishAtLessThanEqual}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface ContentVersionRepository extends JpaRepository<ContentVersion, UUID> {
 
     Optional<ContentVersion> findByIdAndInsurerId(UUID id, UUID insurerId);

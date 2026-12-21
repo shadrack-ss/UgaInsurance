@@ -29,6 +29,9 @@ import ug.ugainsurance.shared.web.ApiException;
 @Transactional
 public class Policies {
 
+    /**
+     * The policy exists from signing but gives no cover until the first payment is confirmed (FR-M-02).
+     */
     public static final String AWAITING_PAYMENT = "awaiting_payment";
     public static final String ACTIVE = "active";
 
@@ -38,6 +41,11 @@ public class Policies {
                              long instalmentUgx, int payments, long yearlyPremiumUgx, long totalAYearUgx,
                              long sumInsuredUgx, long excessUgx, LocalDate startDate, LocalDate endDate,
                              OffsetDateTime activatedAt, OffsetDateTime signedAt, UUID contentVersionId) {
+    }
+
+    /** What the jobs need to know about a policy; the job sets the insurer before calling anything else. */
+    public record PolicyRef(UUID id, UUID insurerId, UUID clientId, UUID productId, String number, String status,
+                            LocalDate graceUntil, OffsetDateTime pausedAt) {
     }
 
     private final PolicyRepository policies;
@@ -112,6 +120,71 @@ public class Policies {
         applications.save(a);
         audit.record(Actor.SYSTEM, "policy_activated", "policies", p.getId(), Map.of("number", p.getNumber()));
         return info(p);
+    }
+
+    /** Policies in a state across all insurers, for the instalment job (FR-M-06). */
+    @Transactional(readOnly = true)
+    public List<PolicyRef> withStatus(String status) {
+        return policies.findByStatus(status).stream().map(Policies::ref).toList();
+    }
+
+    /** A missed instalment: cover continues through a grace period (FR-M-06). */
+    public void enterGrace(UUID policyId, LocalDate until) {
+        Policy p = mine(policyId);
+        if (ACTIVE.equals(p.getStatus())) {
+            p.setStatus("grace_period");
+            p.setGraceUntil(until);
+            p.setUpdatedAt(OffsetDateTime.now());
+            policies.save(p);
+            audit.record(Actor.SYSTEM, "policy_grace_started", "policies", p.getId(), Map.of("until", until.toString()));
+        }
+    }
+
+    /** The grace period ended unpaid: cover is paused (FR-M-06). */
+    public void pause(UUID policyId) {
+        Policy p = mine(policyId);
+        if ("grace_period".equals(p.getStatus())) {
+            p.setStatus("paused");
+            p.setPausedAt(OffsetDateTime.now());
+            p.setUpdatedAt(OffsetDateTime.now());
+            policies.save(p);
+            audit.record(Actor.SYSTEM, "policy_paused", "policies", p.getId(), Map.of());
+        }
+    }
+
+    /** Everything overdue is paid: cover is back to normal. */
+    public void resume(UUID policyId) {
+        Policy p = mine(policyId);
+        if ("grace_period".equals(p.getStatus()) || "paused".equals(p.getStatus())) {
+            p.setStatus(ACTIVE);
+            p.setGraceUntil(null);
+            p.setPausedAt(null);
+            p.setUpdatedAt(OffsetDateTime.now());
+            policies.save(p);
+            audit.record(Actor.SYSTEM, "policy_resumed", "policies", p.getId(), Map.of());
+        }
+    }
+
+    /** Ends the policy once a second staff member has agreed (SDD 2.6); see PolicyCancellation. */
+    void cancel(UUID policyId, String reason, Actor by) {
+        Policy p = mine(policyId);
+        OffsetDateTime now = OffsetDateTime.now();
+        p.setStatus("cancelled");
+        p.setCancelledAt(now);
+        p.setCancelReason(reason);
+        p.setUpdatedAt(now);
+        policies.save(p);
+        audit.record(by, "policy_cancelled", "policies", p.getId(), Map.of());
+    }
+
+    private Policy mine(UUID policyId) {
+        return policies.findByIdAndInsurerId(policyId, InsurerContext.require())
+                .orElseThrow(() -> ApiException.notFound("policy_not_found", "No such policy"));
+    }
+
+    private static PolicyRef ref(Policy p) {
+        return new PolicyRef(p.getId(), p.getInsurerId(), p.getClientId(), p.getProductId(), p.getNumber(), p.getStatus(),
+                p.getGraceUntil(), p.getPausedAt());
     }
 
     private PolicyInfo info(Policy p) {

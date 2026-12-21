@@ -6,6 +6,13 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
+/**
+ * One row of {@code files}: metadata for a stored file; the bytes are in object storage (SDD 3.1.1).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the files services; the table's checks and triggers (V4)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "files")
 public class StoredFile {

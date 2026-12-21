@@ -57,7 +57,14 @@ import ug.ugainsurance.staff.StaffDirectory;
 @Transactional
 public class ClaimsDesk {
 
+    /**
+     * The roles that work claims. Finance can open one to record a payout but cannot decide it.
+     */
     static final String[] DESK_ROLES = {Roles.CLAIMS_OFFICER, Roles.CLAIMS_MANAGER};
+    /**
+     * Who findings can be recorded for. They have no accounts here (FR-C-14, SDD 5.2.2); the claims officer
+     * writes down what they report.
+     */
     static final Set<String> PARTY_TYPES = Set.of("loss_adjuster", "loss_assessor", "investigator");
 
     private final ClaimRepository claims;
@@ -147,6 +154,11 @@ public class ClaimsDesk {
             throw ApiException.conflict("already_assigned", "Another officer has this claim");
         }
         mayHandle(actor, c);
+        // A review is looked at by a different officer from the one who proposed the decline (FR-C-12)
+        if (c.getReviewRequestedAt() != null && actor.id().equals(c.getDeclineProposedById())) {
+            throw ApiException.forbidden("different_officer_required",
+                    "The client asked for a review of your decision, so another officer must take this claim");
+        }
         if (!Set.of(ClaimStates.REPORTED, ClaimStates.UNDER_ASSESSMENT, ClaimStates.DOCUMENTS_REQUESTED).contains(c.getStatus())) {
             throw ApiException.conflict("invalid_state", "This claim cannot be taken now");
         }

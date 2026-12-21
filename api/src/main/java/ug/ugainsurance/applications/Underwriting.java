@@ -52,6 +52,10 @@ import ug.ugainsurance.staff.StaffDirectory;
 @Transactional
 public class Underwriting {
 
+    /**
+     * A quote is read on a phone before it is signed, so it is kept short like a card (60 words, NFR-U-01): at
+     * most 20 lines of 300 characters in each list.
+     */
     static final int MAX_TERMS = 20;
     static final int MAX_TERM_LENGTH = 300;
 

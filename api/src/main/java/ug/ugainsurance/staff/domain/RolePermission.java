@@ -7,6 +7,14 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * One row of {@code role_permission}: what each role may do, with a starting approval limit and a ceiling (SDD
+ * 3.7.5 v).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the staff services; the table's checks and triggers (V2)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "role_permission")
 public class RolePermission {

@@ -28,6 +28,15 @@ import ug.ugainsurance.claims.ClaimViews.StaffClaim;
 import ug.ugainsurance.claims.ClaimsDesk;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Claims (staff): GET /v1/staff/claims, GET /v1/staff/claims/{id}, POST
+ * /v1/staff/claims/{id}/take, POST /v1/staff/claims/{id}/request-documents, POST
+ * /v1/staff/claims/{id}/findings, POST /v1/staff/claims/{id}/approve and more.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (staff token, checked by SecurityConfig)
+ * who is calling, hands over to ClaimsDesk, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Claims (staff)")
 class ClaimsDeskController {

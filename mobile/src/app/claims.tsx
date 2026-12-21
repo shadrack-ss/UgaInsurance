@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDate } from '../apply';
 import { ClaimRow, claims } from '../claims';
+import { Draft, clearDraft, loadDraft, syncWaiting } from '../claimDraft';
 import { Icon } from '../components/Icon';
 import { TabScreen } from '../components/learn';
 import { Body, Button, Title } from '../components/ui';
@@ -17,16 +18,40 @@ const TONE: Record<string, { bg: string; fg: string }> = {
   'Approved, payout coming': { bg: colors.primarySoft, fg: colors.primary },
 };
 
-/** My claims (FR-C-04): each claim and where it stands, and the way to report a new one (FR-C-01). */
+/**
+ * My claims (FR-C-04): each claim and where it stands, and the way to report a new one (FR-C-01). A claim
+ * saved on the phone for want of a connection is shown first and sent whenever this tab is opened with one
+ * (FR-C-03); it can also be sent by hand, or discarded.
+ */
 export default function Tab() {
   const [rows, setRows] = useState<ClaimRow[] | null>(null);
   const [active, setActive] = useState<PolicyRow[]>([]);
   const [signedIn, setSignedIn] = useState(true);
+  const [waiting, setWaiting] = useState<Draft | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function trySend() {
+    setMessage(null);
+    try {
+      const sent = await syncWaiting();
+      if (sent) {
+        setWaiting(null);
+        router.push(`/claim/${sent.id}?sent=1`);
+      } else if ((await loadDraft())?.waiting) {
+        setMessage('Still no connection. Your claim is safe on your phone.');
+      }
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
 
   useFocusEffect(useCallback(() => {
     token().then(async (t) => {
       setSignedIn(!!t);
+      const d = await loadDraft();
+      setWaiting(d?.waiting ? d : null);
       if (!t) return;
+      if (d?.waiting) await trySend();
       const [list, pols] = await Promise.all([claims.mine().catch(() => []), pay.policies().catch(() => [])]);
       setRows(list);
       setActive(pols.filter((p) => p.status === 'active' || p.status === 'grace_period'));
@@ -47,6 +72,24 @@ export default function Tab() {
             <Body>Log in to report a claim or follow one.</Body>
             <Button label="Log in" onPress={() => router.push('/login')} />
           </>
+        )}
+        {waiting && (
+          <View style={s.row}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={s.title}>Saved on your phone</Text>
+              <Text style={type.small}>Your claim has not been sent yet. It will go by itself when you have a connection.</Text>
+              {message && <Text style={[type.small, { color: colors.accent }]}>{message}</Text>}
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <Pressable onPress={trySend} accessibilityRole="button" accessibilityLabel="Send it now">
+                  <Text style={[type.small, { color: colors.primary, fontFamily: fonts.bold }]}>Send it now</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Discard the saved claim"
+                  onPress={() => clearDraft().then(() => setWaiting(null))}>
+                  <Text style={[type.small, { color: colors.danger, fontFamily: fonts.bold }]}>Discard</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
         )}
         {signedIn && active.length > 0 && <Button label="Report a claim" onPress={report} />}
         {signedIn && active.length === 0 && (

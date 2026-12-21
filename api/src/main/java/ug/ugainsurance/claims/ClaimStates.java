@@ -21,6 +21,10 @@ import ug.ugainsurance.shared.web.ApiException;
 @Component
 class ClaimStates {
 
+    /**
+     * The state names are what {@code claims.status} holds. The check on that column (V6) lists the same eight, so a
+     * misspelling here is refused by the database.
+     */
     static final String REPORTED = "reported";
     static final String DOCUMENTS_REQUESTED = "documents_requested";
     static final String UNDER_ASSESSMENT = "under_assessment";

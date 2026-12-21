@@ -5,6 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * One row of {@code card_view_events}: anonymous reading analytics against a random device ID, never the
+ * client (FR-L-09, SRS 3.3 level 1).
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the learn services; the table's checks and triggers (V3)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "card_view_events")
 public class CardViewEvent {

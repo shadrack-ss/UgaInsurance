@@ -12,6 +12,14 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * One row of {@code products}: one insurance product an insurer sells, with the rules that FR-S-10 manages
+ * from the dashboard.
+ *
+ * <p>Mapping only. Every row carries {@code insurer_id}, so a query always names the insurer (SDD 1.4, 5.2.5).
+ * The rules for this record live in the content services; the table's checks and triggers (V3)
+ * hold the line if a service ever gets one wrong.
+ */
 @Entity
 @Table(name = "products")
 public class Product {

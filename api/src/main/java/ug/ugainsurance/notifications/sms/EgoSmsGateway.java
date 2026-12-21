@@ -22,6 +22,10 @@ import java.util.Map;
  */
 public class EgoSmsGateway implements SmsGateway {
 
+    /**
+     * A provider that does not answer must not hold a request thread. After 20 seconds the send counts as failed
+     * and SmsRetry tries again later.
+     */
     private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
     private final SmsProperties.EgoSms account;

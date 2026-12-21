@@ -1,5 +1,6 @@
 package ug.ugainsurance.payments;
 
+import ug.ugainsurance.StaffAuth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -73,6 +74,9 @@ class SignAndPayTests {
     @Autowired
     Payments payments;
 
+    @Autowired
+    Instalments instalments;
+
     UUID insurer;
     final List<UUID> clients = new ArrayList<>();
     final List<String> phones = new ArrayList<>();
@@ -88,6 +92,7 @@ class SignAndPayTests {
             List<UUID> apps = jdbc.queryForList("select id from applications where client_id = ?", UUID.class, c);
             List<UUID> policies = jdbc.queryForList("select id from policies where client_id = ?", UUID.class, c);
             jdbc.update("delete from payments where client_id = ?", c);
+            policies.forEach(p -> jdbc.update("delete from approval where entity = 'policies' and entity_id = ?", p));
             policies.forEach(p -> jdbc.update("delete from payment_schedule where policy_id = ?", p));
             jdbc.update("delete from policies where client_id = ?", c);
             jdbc.update("alter table signing_record disable trigger trg_signing_record_no_delete");
@@ -313,6 +318,98 @@ class SignAndPayTests {
     }
 
     // ---- helpers ----
+
+    @Test
+    void anInstalmentIsRemindedOnceAndTheMessageNamesNoAmount() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        jdbc.update("update payment_schedule set due_date = current_date + 2 where id = (select id from payment_schedule where policy_id = ?::uuid and status = 'due' order by due_date limit 1)", policy);
+        assertThat(instalments.run().reminded()).isGreaterThanOrEqualTo(1);
+        List<String> sms = jdbc.queryForList("select body from notifications where client_id = ? and channel = 'sms' and template = 'instalment_due'",
+                String.class, clients.get(0));
+        assertThat(sms).hasSize(1);
+        assertThat(sms.get(0)).doesNotContain("UGX").doesNotContain("2,100").doesNotContain("2100");
+        // Not again on the next run
+        instalments.run();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'instalment_due'",
+                Integer.class, clients.get(0))).isEqualTo(1);
+    }
+
+    @Test
+    void aMissedInstalmentStartsGraceAndPayingItRestoresCover() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        jdbc.update("update payment_schedule set due_date = current_date - 1 where id = (select id from payment_schedule where policy_id = ?::uuid and status = 'due' order by due_date limit 1)", policy);
+        instalments.run();
+        assertThat(jdbc.queryForObject("select status from payment_schedule where policy_id = ?::uuid and due_date = current_date - 1",
+                String.class, policy)).isEqualTo("late");
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("grace_period");
+        assertThat(jdbc.queryForObject("select grace_until from policies where id = ?::uuid", java.sql.Date.class, policy)).isNotNull();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'instalment_missed'",
+                Integer.class, clients.get(0))).isEqualTo(1);
+        // Running again changes nothing and tells nobody twice
+        instalments.run();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'instalment_missed'",
+                Integer.class, clients.get(0))).isEqualTo(1);
+        // Paying what is late brings the policy back to active
+        JsonNode pay = read(call(post("/v1/policies/" + policy + "/payments"), Map.of("provider", "mtn"), client).andExpect(status().isCreated()));
+        answer(pay.get("reference").asString(), "approve").andExpect(jsonPath("$.applied").value(true));
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("active");
+    }
+
+    @Test
+    void aPolicyStillUnpaidWhenGraceEndsIsPausedNotCancelled() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        jdbc.update("update payment_schedule set due_date = current_date - 40, status = 'late' where id = (select id from payment_schedule where policy_id = ?::uuid and status = 'due' order by due_date limit 1)", policy);
+        jdbc.update("update policies set status = 'grace_period', grace_until = current_date - 1 where id = ?::uuid", policy);
+        instalments.run();
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("paused");
+        assertThat(jdbc.queryForObject("select paused_at from policies where id = ?::uuid", Object.class, policy)).isNotNull();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'policy_paused'",
+                Integer.class, clients.get(0))).isEqualTo(1);
+    }
+
+    @Test
+    void cancellingAPolicyBehindOnPaymentNeedsASecondPerson() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        staff(post("/v1/staff/policies/" + policy + "/cancel"), Map.of("reason", "Unpaid for two months"), StaffAuth.ADMINISTRATOR)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("not_behind"));
+        jdbc.update("update policies set status = 'paused', paused_at = now() where id = ?::uuid", policy);
+        staff(post("/v1/staff/policies/" + policy + "/cancel"), Map.of("reason", "Unpaid for two months"), StaffAuth.ADMINISTRATOR)
+                .andExpect(status().is2xxSuccessful());
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("paused");
+        String approval = jdbc.queryForObject("select id::text from approval where entity = 'policies' and entity_id = ?::uuid and status = 'pending'",
+                String.class, policy);
+        staff(post("/v1/staff/approvals/" + approval + "/approve"), Map.of("reason", "Agreed"), StaffAuth.ADMINISTRATOR)
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("own_request"));
+        staff(post("/v1/staff/approvals/" + approval + "/approve"), Map.of("reason", "Agreed"), StaffAuth.ADMINISTRATOR2)
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("cancelled");
+        assertThat(jdbc.queryForObject("select count(*) from notifications where client_id = ? and channel = 'sms' and template = 'policy_cancelled'",
+                Integer.class, clients.get(0))).isEqualTo(1);
+    }
+
+    private ResultActions staff(MockHttpServletRequestBuilder req, Object body, String subject) throws Exception {
+        req.header("X-Insurer", "demo").with(StaffAuth.as(signIn, subject));
+        if (body != null) {
+            req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        }
+        return mvc.perform(req);
+    }
+
+    /** A Funeral Cover policy bought monthly, with the first instalment paid: cover is active, 11 instalments to come. */
+    private String monthlyPolicy(String client) throws Exception {
+        String id = quotedFuneral(client);
+        confirm(client, id, "monthly");
+        String code = sendCode(client, id);
+        String policy = read(call(post("/v1/applications/" + id + "/sign"), Map.of("code", code), client).andExpect(status().isOk()))
+                .get("policy").get("id").asString();
+        JsonNode pay = read(call(post("/v1/policies/" + policy + "/payments"), Map.of("provider", "mtn"), client).andExpect(status().isCreated()));
+        answer(pay.get("reference").asString(), "approve").andExpect(jsonPath("$.applied").value(true));
+        return policy;
+    }
 
     private String signedPolicy(String client) throws Exception {
         String id = quotedFuneral(client);

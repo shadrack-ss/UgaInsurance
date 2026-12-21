@@ -103,7 +103,7 @@ public final class ClaimViews {
                               boolean late, OffsetDateTime reportedAt, DocsRequest docsRequest, List<ChecklistLine> checklist,
                               List<Document> documents, List<Msg> messages, Decision decision, String delayReason,
                               boolean canAddFiles, boolean canMessage, List<Beneficiary> beneficiaries,
-                              OffsetDateTime updatedAt) {
+                              OffsetDateTime updatedAt, OffsetDateTime reviewUntil, boolean reviewRequested) {
     }
 
     // ---- the staff side ----

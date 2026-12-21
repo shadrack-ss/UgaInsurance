@@ -7,6 +7,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Reads and writes {@link Check} rows. Finders: {@code findByCardIdIn}.
+ *
+ * <p>Finders are named after what they match. Where the table is per insurer, the calling service passes the
+ * current insurer so one insurer never reads another's rows (SDD 5.2.5); this interface adds no rules of its
+ * own.
+ */
 public interface CheckRepository extends JpaRepository<Check, UUID> {
 
     List<Check> findByCardIdIn(Collection<UUID> cardIds);

@@ -8,6 +8,13 @@ import org.springframework.web.bind.annotation.RestController;
 import ug.ugainsurance.notifications.Notices;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Notifications: GET /v1/me/notifications.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Notices, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Notifications")
 class MyNoticesController {

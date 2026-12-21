@@ -18,6 +18,14 @@ import ug.ugainsurance.payments.PaymentViews.Receipt;
 import ug.ugainsurance.payments.Payments;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Pay: GET /v1/policies, GET /v1/policies/{id}, POST /v1/policies/{id}/payments, GET
+ * /v1/payments/{id}, GET /v1/payments/{id}/receipt.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (client token, checked by SecurityConfig)
+ * who is calling, hands over to Payments, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Pay")
 class PaymentsController {

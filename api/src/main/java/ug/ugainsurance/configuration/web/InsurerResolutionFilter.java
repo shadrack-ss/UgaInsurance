@@ -26,6 +26,10 @@ import java.io.IOException;
 @Order(-50)  // after Spring Security (-100), before the Idempotency-Key filter (-40)
 public class InsurerResolutionFilter extends OncePerRequestFilter {
 
+    /**
+     * The phone says which insurer it belongs to in this header (each insurer's app build sets its own code); the
+     * filter checks it against the insurers table and sets the insurer for the whole request (SDD 5.2.5).
+     */
     public static final String HEADER = "X-Insurer";
 
     private final InsurerDirectory directory;

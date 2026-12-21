@@ -34,6 +34,8 @@ export type Claim = {
   docsRequest: { note: string; requestedAt: string; dueAt: string | null; reply: string | null; repliedAt: string | null } | null;
   checklist: ChecklistLine[]; documents: ClaimDoc[]; messages: Msg[]; decision: Decision | null; delayReason: string | null;
   canAddFiles: boolean; canMessage: boolean; updatedAt: string;
+  /** Until when a declined claim can be sent for review (FR-C-12); null when it cannot. */
+  reviewUntil: string | null; reviewRequested: boolean;
   beneficiaries: { id: string; firstName: string; surname: string; relationship: string; sharePercent: number }[];
 };
 
@@ -58,6 +60,7 @@ export const claims = {
   get: async (id: string) => call<Claim>('GET', `/v1/claims/${id}`, undefined, await signedIn()),
   documentsSent: async (id: string, note: string) =>
     call<Claim>('POST', `/v1/claims/${id}/documents-sent`, { note }, await signedIn()),
+  requestReview: async (id: string, why: string) => call<Claim>('POST', `/v1/claims/${id}/review`, { why }, await signedIn()),
   message: async (id: string, body: string) => call<Claim>('POST', `/v1/claims/${id}/messages`, { body }, await signedIn()),
 };
 

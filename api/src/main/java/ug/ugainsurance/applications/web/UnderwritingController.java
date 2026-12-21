@@ -18,6 +18,15 @@ import ug.ugainsurance.applications.ApplicationViews.StaffApplication;
 import ug.ugainsurance.applications.Underwriting;
 import ug.ugainsurance.shared.security.CurrentActor;
 
+/**
+ * HTTP face of Underwriting (staff): GET /v1/staff/applications, GET /v1/staff/applications/{id}, POST
+ * /v1/staff/applications/{id}/take, POST /v1/staff/applications/{id}/request-info, POST
+ * /v1/staff/applications/{id}/quote, POST /v1/staff/applications/{id}/decline.
+ *
+ * <p>Thin on purpose: it reads the request, asks the current actor (staff token, checked by SecurityConfig)
+ * who is calling, hands over to Underwriting, and returns what it gives back. Every rule, role check and state
+ * change lives in the service, so the same rule holds however it is reached (SDD 2.2).
+ */
 @RestController
 @Tag(name = "Underwriting (staff)")
 class UnderwritingController {
