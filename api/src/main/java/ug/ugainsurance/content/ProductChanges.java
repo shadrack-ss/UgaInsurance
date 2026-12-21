@@ -62,6 +62,10 @@ public class ProductChanges implements ApprovalHandler {
         payload.put("businessClass", in.businessClass());
         payload.put("claimNoticeDays", in.claimNoticeDays() == null ? p.getClaimNoticeDays() : in.claimNoticeDays());
         payload.put("paymentFrequencies", in.paymentFrequencies());
+        payload.put("graceDays", in.graceDays() == null ? p.getGraceDays() : in.graceDays());
+        payload.put("pauseDays", in.pauseDays() == null ? p.getPauseDays() : in.pauseDays());
+        payload.put("cancelAfterDays", in.cancelAfterDays() == null ? p.getCancelAfterDays() : in.cancelAfterDays());
+        payload.put("claimTypes", in.claimTypes() == null ? p.getClaimTypes() : Products.cleanClaimTypes(in.claimTypes()));
         ConfigChanges.Change change = changes.propose(KIND, p.getId(), payload, in.activeFrom(), actor.id());
         ApprovalRequest request = approvals.request(actor, ACTION, "config_version", change.id(), null, in.reason().trim());
         changes.attachApproval(change.id(), request.id());
@@ -110,8 +114,22 @@ public class ProductChanges implements ApprovalHandler {
             diff(parts, "Days to report a claim", String.valueOf(p.getClaimNoticeDays()), String.valueOf(next.claimNoticeDays()));
             String before = String.join(", ", p.getPaymentFrequencies().stream().map(m -> String.valueOf(m.get("frequency"))).toList());
             diff(parts, "Payment", before, String.join(", ", next.paymentFrequencies()));
+            diff(parts, "Grace days", String.valueOf(p.getGraceDays()), String.valueOf(next.graceDays()));
+            diff(parts, "Days before pausing ends", String.valueOf(p.getPauseDays()), String.valueOf(next.pauseDays()));
+            diff(parts, "Days before cancelling", String.valueOf(p.getCancelAfterDays()), String.valueOf(next.cancelAfterDays()));
+            diff(parts, "Claim types", claimSummary(p.getClaimTypes()), claimSummary(next.claimTypes()));
             return parts.isEmpty() ? "No visible change" : String.join(" · ", parts);
         })).orElse(null);
+    }
+
+    /** "Someone was hurt (3 documents), Property damaged (2 documents)": what the person approving needs to compare. */
+    @SuppressWarnings("unchecked")
+    private static String claimSummary(List<Map<String, Object>> types) {
+        if (types == null) {
+            return "";
+        }
+        return types.stream().map(t -> t.get("label") + " (" + (t.get("checklist") instanceof List<?> l ? l.size() : 0) + " documents"
+                + (Boolean.TRUE.equals(t.get("health")) ? ", health" : "") + ")").collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static void diff(List<String> parts, String label, String before, String after) {
@@ -154,6 +172,11 @@ public class ProductChanges implements ApprovalHandler {
     static ProductInput input(Map<String, Object> m) {
         return new ProductInput(null, (String) m.get("name"), (String) m.get("summary"), (String) m.get("category"),
                 (String) m.get("businessClass"), m.get("claimNoticeDays") == null ? null : ((Number) m.get("claimNoticeDays")).intValue(),
-                (List<String>) m.get("paymentFrequencies"), null, null);
+                (List<String>) m.get("paymentFrequencies"), null, null, integer(m.get("graceDays")), integer(m.get("pauseDays")),
+                integer(m.get("cancelAfterDays")), (List<Map<String, Object>>) m.get("claimTypes"));
+    }
+
+    private static Integer integer(Object o) {
+        return o instanceof Number n ? n.intValue() : null;
     }
 }

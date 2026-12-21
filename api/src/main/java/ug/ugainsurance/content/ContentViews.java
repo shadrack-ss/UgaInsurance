@@ -17,7 +17,8 @@ public final class ContentViews {
     /** activeFrom and reason apply only to a live product, whose changes go to compliance (FR-S-10). */
     public record ProductInput(String code, String name, String summary, String category, String businessClass,
                                Integer claimNoticeDays, List<String> paymentFrequencies, OffsetDateTime activeFrom,
-                               String reason) {
+                               String reason, Integer graceDays, Integer pauseDays, Integer cancelAfterDays,
+                               List<Map<String, Object>> claimTypes) {
     }
 
     public record PendingChange(UUID changeId, int version, String status, OffsetDateTime activeFrom,
@@ -29,7 +30,8 @@ public final class ContentViews {
 
     public record ProductRow(UUID id, String code, String name, String summary, String category, String businessClass,
                              Integer claimNoticeDays, List<String> paymentFrequencies, VersionRef live, VersionRef open,
-                             PendingChange pendingChange) {
+                             PendingChange pendingChange, int graceDays, int pauseDays, int cancelAfterDays,
+                             List<Map<String, Object>> claimTypes) {
     }
 
     public record CheckInput(String question, List<String> options, Integer correctIndex, String explanation) {

@@ -111,6 +111,18 @@ public class Products {
         if (in.claimNoticeDays() != null && (in.claimNoticeDays() < 1 || in.claimNoticeDays() > 365)) {
             throw ApiException.badRequest("invalid_notice_days", "Days to report a claim must be 1 to 365", "claimNoticeDays");
         }
+        if (in.graceDays() != null && (in.graceDays() < 0 || in.graceDays() > 180)) {
+            throw ApiException.badRequest("invalid_grace", "Grace days must be 0 to 180", "graceDays");
+        }
+        if (in.pauseDays() != null && (in.pauseDays() < 0 || in.pauseDays() > 365)) {
+            throw ApiException.badRequest("invalid_pause", "Pause days must be 0 to 365", "pauseDays");
+        }
+        if (in.cancelAfterDays() != null && (in.cancelAfterDays() < 0 || in.cancelAfterDays() > 730)) {
+            throw ApiException.badRequest("invalid_cancel", "Days before cancelling must be 0 to 730", "cancelAfterDays");
+        }
+        if (in.claimTypes() != null) {
+            cleanClaimTypes(in.claimTypes());
+        }
         if (in.paymentFrequencies() == null || in.paymentFrequencies().isEmpty()) {
             throw ApiException.badRequest("frequency_required", "Choose at least one way to pay", "paymentFrequencies");
         }
@@ -133,6 +145,80 @@ public class Products {
             freq.add(Map.of("frequency", f, "enabled", true));
         }
         p.setPaymentFrequencies(freq);
+        // The payment rules and claim types are left as they are when a request does not carry them
+        if (in.graceDays() != null) {
+            p.setGraceDays(in.graceDays());
+        }
+        if (in.pauseDays() != null) {
+            p.setPauseDays(in.pauseDays());
+        }
+        if (in.cancelAfterDays() != null) {
+            p.setCancelAfterDays(in.cancelAfterDays());
+        }
+        if (in.claimTypes() != null) {
+            p.setClaimTypes(cleanClaimTypes(in.claimTypes()));
+        }
+    }
+
+    /** Most claim types a product can have, and checklist lines per type: more than this is a form nobody finishes. */
+    static final int MAX_CLAIM_TYPES = 12;
+    static final int MAX_CHECKLIST = 15;
+
+    /**
+     * Checks the claim types the dashboard sends and keeps only the fields the app reads, so a stray key never reaches the
+     * database. A checklist line with {@code photo} must be taken in the app, so it carries time and place (FR-C-03).
+     */
+    @SuppressWarnings("unchecked")
+    static List<Map<String, Object>> cleanClaimTypes(List<Map<String, Object>> types) {
+        if (types.size() > MAX_CLAIM_TYPES) {
+            throw ApiException.badRequest("too_many_claim_types", "A product can have at most " + MAX_CLAIM_TYPES + " claim types", "claimTypes");
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        Set<String> codes = new java.util.HashSet<>();
+        for (Map<String, Object> t : types) {
+            String code = text(t.get("code"));
+            String label = text(t.get("label"));
+            if (!code.matches("^[a-z][a-z0-9_]{1,39}$") || !codes.add(code)) {
+                throw ApiException.badRequest("invalid_claim_type", "Each claim type needs its own short code of lowercase letters, digits and _", "claimTypes");
+            }
+            if (label.isEmpty() || label.length() > 100) {
+                throw ApiException.badRequest("invalid_claim_type", "Each claim type needs a label of up to 100 characters", "claimTypes");
+            }
+            List<Map<String, Object>> list = t.get("checklist") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+            if (list.size() > MAX_CHECKLIST) {
+                throw ApiException.badRequest("too_many_documents", "A claim type can ask for at most " + MAX_CHECKLIST + " documents", "claimTypes");
+            }
+            List<Map<String, Object>> checklist = new ArrayList<>();
+            Set<String> keys = new java.util.HashSet<>();
+            for (Map<String, Object> c : list) {
+                String key = text(c.get("key"));
+                String line = text(c.get("label"));
+                if (!key.matches("^[a-z][a-z0-9_]{0,39}$") || !keys.add(key) || line.isEmpty() || line.length() > 160) {
+                    throw ApiException.badRequest("invalid_document", "Each document needs its own key and a label of up to 160 characters", "claimTypes");
+                }
+                Map<String, Object> item = new java.util.LinkedHashMap<>();
+                item.put("key", key);
+                item.put("label", line);
+                item.put("kind", text(c.get("kind")).isEmpty() ? "other" : text(c.get("kind")));
+                item.put("required", Boolean.TRUE.equals(c.get("required")));
+                if (Boolean.TRUE.equals(c.get("photo"))) {
+                    item.put("photo", true);
+                }
+                checklist.add(item);
+            }
+            Map<String, Object> type = new java.util.LinkedHashMap<>();
+            type.put("code", code);
+            type.put("label", label);
+            type.put("health", Boolean.TRUE.equals(t.get("health")));
+            type.put("description", text(t.get("description")));
+            type.put("checklist", checklist);
+            out.add(type);
+        }
+        return out;
+    }
+
+    private static String text(Object o) {
+        return o instanceof String s ? s.trim() : "";
     }
 
     private ProductRow row(Product p) {
@@ -143,7 +229,8 @@ public class Products {
                 .map(m -> String.valueOf(m.get("frequency"))).sorted((a, b) -> FREQUENCIES.indexOf(a) - FREQUENCIES.indexOf(b)).toList();
         return new ProductRow(p.getId(), p.getCode(), p.getName(), p.getSummary(), p.getCategory(), p.getBusinessClass(),
                 p.getClaimNoticeDays(), freq, live.map(Products::ref).orElse(null), open.map(Products::ref).orElse(null),
-                p.getId() == null ? null : changes.pending(p.getId()).orElse(null));
+                p.getId() == null ? null : changes.pending(p.getId()).orElse(null), p.getGraceDays(), p.getPauseDays(),
+                p.getCancelAfterDays(), p.getClaimTypes());
     }
 
     static VersionRef ref(ContentVersion v) {
