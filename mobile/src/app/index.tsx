@@ -20,9 +20,9 @@ export default function Onboarding() {
 
   useEffect(() => {
     (async () => {
-      if (await token()) return router.replace('/learn');
+      if (await token()) return router.replace('/home');
       if (await savedProfile()) return router.replace('/login');
-      if (await languageChosen()) return router.replace('/learn');
+      if (await languageChosen()) return router.replace('/home');
       setReady(true);
     })();
   }, []);

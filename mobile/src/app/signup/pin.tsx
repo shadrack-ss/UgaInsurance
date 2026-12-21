@@ -46,7 +46,7 @@ export default function CreatePin() {
       });
       await start(session, signUp.phone);
       if (fingerprint) await enableFingerprint(pin).catch(() => undefined);
-      router.replace('/learn');
+      router.replace('/home');
     } catch (e) {
       const err = e as ApiError;
       setError(err);

@@ -14,7 +14,7 @@ export default function VerifyDevice() {
         const session = await api.logIn(phone, pending.pin, await deviceId(), platform, ticket);
         pending.pin = '';
         await start(session, phone);
-        router.replace('/learn');
+        router.replace('/home');
       }} />
   );
 }

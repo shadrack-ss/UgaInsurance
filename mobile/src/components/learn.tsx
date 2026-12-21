@@ -95,18 +95,37 @@ export function Points({ points }: { points: Point[] }) {
 }
 
 const TABS: { path: string; label: string; icon: IconName }[] = [
+  { path: '/home', label: 'Home', icon: 'home' },
   { path: '/learn', label: 'Learn', icon: 'learn' },
   { path: '/policies', label: 'My policies', icon: 'doc' },
   { path: '/claims', label: 'Claims', icon: 'clipboard' },
-  { path: '/home', label: 'Help', icon: 'help' },
 ];
 
-/** The four tabs along the bottom of the main screens (Figma 01). */
+/**
+ * The four tabs along the bottom of the main screens (Figma 01), and a Help button at the top right. Help is not a
+ * tab: it is somewhere to go when stuck, so it stays in the same corner on every main screen.
+ */
 export function TabScreen({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const onHelp = path === '/help';
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
+      <View style={st.top}>
+        {onHelp && (
+          <Pressable style={[st.help, { marginRight: 'auto' }]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+            accessibilityRole="button" accessibilityLabel="Back">
+            <Icon name="back" size={22} color={colors.primary} />
+            <Text style={st.helpText}>Back</Text>
+          </Pressable>
+        )}
+        {onHelp ? null : (
+          <Pressable style={st.help} onPress={() => router.push('/help')} accessibilityRole="button" accessibilityLabel="Help">
+            <Icon name="help" size={22} color={colors.primary} />
+            <Text style={st.helpText}>Help</Text>
+          </Pressable>
+        )}
+      </View>
       <View style={{ flex: 1 }}>{children}</View>
       <View style={st.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {
@@ -132,6 +151,9 @@ const st = StyleSheet.create({
   bannerCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   pointLabel: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.ink },
+  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, minHeight: 44, alignItems: 'center' },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 10 },
+  helpText: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingTop: 8, paddingBottom: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48, justifyContent: 'center' },
   tabText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },

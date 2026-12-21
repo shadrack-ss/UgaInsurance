@@ -69,7 +69,7 @@ export default function Language() {
             })}
           </View>
           <View style={{ marginTop: 6 }}>
-            <Button label="Continue" onPress={async () => { await saveLanguage(language); router.replace('/learn'); }} />
+            <Button label="Continue" onPress={async () => { await saveLanguage(language); router.replace('/home'); }} />
           </View>
         </ScrollView>
       </SafeAreaView>

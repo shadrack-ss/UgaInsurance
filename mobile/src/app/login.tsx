@@ -39,7 +39,7 @@ export default function LogIn() {
     try {
       const session = await api.logIn(phone, value, await deviceId(), platform);
       await start(session, phone);
-      router.replace('/learn');
+      router.replace('/home');
     } catch (e) {
       const err = e as ApiError;
       if (err.code === 'new_device') {

@@ -36,7 +36,7 @@ export default function Products() {
     const t = await token();
     if (t) {
       profile = await api.me(t).catch(() => null);
-      if (profile?.privacy.needsReconsent) return router.replace('/home');
+      if (profile?.privacy.needsReconsent) return router.replace('/help');
       if (profile) await setLanguage(profile.language);
       setMe(profile);
     }

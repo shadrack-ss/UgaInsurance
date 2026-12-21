@@ -32,7 +32,7 @@ export default function ForgotPin() {
       pending.ticket = '';
       await disableFingerprint(); // the fingerprint held the old PIN
       await start(session, pending.phone);
-      router.replace('/learn');
+      router.replace('/home');
     } catch (e) {
       setError(e as ApiError);
       setFirst('');
