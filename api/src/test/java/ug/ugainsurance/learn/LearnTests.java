@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -240,6 +242,31 @@ class LearnTests {
                 .header("Authorization", "Bearer " + token)));
         assertThat(list.size()).isEqualTo(1);
         assertThat(list.get(0).get("readPercent").asInt()).isEqualTo(100);
+    }
+
+    @Test
+    void savesAndAnswersArrivingTogetherAllSucceed() throws Exception {
+        JsonNode content = content();
+        String version = content.get("versionId").asString();
+        JsonNode cards = content.get("cards");
+        String checkId = cards.get(1).get("check").get("id").asString();
+        List<String> viewed = List.of(id(cards, 0), id(cards, 1), id(cards, 2));
+        // A few readers, because one pair of requests can miss each other by chance
+        for (int round = 0; round < 5; round++) {
+            String token = client();
+            List<Callable<Integer>> calls = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                calls.add(() -> mvc.perform(json(put("/v1/reading/" + version), Map.of("viewed", viewed), token))
+                        .andReturn().getResponse().getStatus());
+                calls.add(() -> mvc.perform(json(post("/v1/reading/" + version + "/checks/" + checkId), Map.of("option", 0), token))
+                        .andReturn().getResponse().getStatus());
+            }
+            try (var pool = Executors.newFixedThreadPool(calls.size())) {
+                for (var result : pool.invokeAll(calls)) {
+                    assertThat(result.get()).isEqualTo(200);
+                }
+            }
+        }
     }
 
     @Test

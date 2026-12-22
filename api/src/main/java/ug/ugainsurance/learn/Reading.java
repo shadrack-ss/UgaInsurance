@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ug.ugainsurance.content.PublishedContent;
@@ -55,9 +56,12 @@ public class Reading {
     private final PublishedContent content;
     private final ReadingProgressRepository progress;
 
-    Reading(PublishedContent content, ReadingProgressRepository progress) {
+    private final JdbcTemplate jdbc;
+
+    Reading(PublishedContent content, ReadingProgressRepository progress, JdbcTemplate jdbc) {
         this.content = content;
         this.progress = progress;
+        this.jdbc = jdbc;
     }
 
     /** Records cards viewed and first answers; returns the scores (PUT /reading/{versionId}). */
@@ -78,6 +82,7 @@ public class Reading {
                 throw ApiException.unprocessable("unknown_card", "A card is not part of this version", "viewed");
             }
         }
+        lock(clientId);
         Map<UUID, ReadingProgress> rows = rows(clientId, cards.keySet());
         // Rows of one save are stamped a millisecond apart in viewing order, so the last card
         // viewed is the newest and becomes the resume point.
@@ -106,6 +111,7 @@ public class Reading {
         validOption(card, option);
         boolean first = false;
         if (clientId.isPresent()) {
+            lock(clientId.get());
             Map<UUID, ReadingProgress> rows = rows(clientId.get(), cards.keySet());
             first = record(clientId.get(), version, cards, rows, checkId, option);
         }
@@ -157,6 +163,14 @@ public class Reading {
         return new Progress(version.versionId(), keyFacts.size(), read, percent, withCheck.size(), understood,
                 last == null ? null : last.getCardId(), position, viewedIds, answers,
                 !keyFacts.isEmpty() && read == keyFacts.size());
+    }
+
+    /**
+     * One client's writes take turns: the phone can send two at once, and both would otherwise find
+     * no row for a card and insert it. Held until the transaction ends.
+     */
+    private void lock(UUID clientId) {
+        jdbc.queryForObject("select pg_advisory_xact_lock(hashtextextended(?, 0))", Object.class, "reading:" + clientId);
     }
 
     private boolean record(UUID clientId, VersionContent version, Map<UUID, ClientCard> cards,
