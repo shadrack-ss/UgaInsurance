@@ -1,5 +1,7 @@
 package ug.ugainsurance.applications;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,7 @@ import ug.ugainsurance.applications.infrastructure.QuoteRepository;
 import ug.ugainsurance.applications.ApplicationViews.Renewal;
 import ug.ugainsurance.applications.domain.Policy;
 import ug.ugainsurance.applications.infrastructure.PolicyRepository;
+import ug.ugainsurance.content.PublishedContent;
 import ug.ugainsurance.files.Files;
 import ug.ugainsurance.staff.StaffDirectory;
 
@@ -38,15 +41,17 @@ class ApplicationParts {
     private final Files files;
     private final StaffDirectory staff;
     private final PolicyRepository policies;
+    private final PublishedContent content;
 
     ApplicationParts(ApplicationDocumentRepository documents, BeneficiaryRepository beneficiaries, QuoteRepository quotes,
-                     Files files, StaffDirectory staff, PolicyRepository policies) {
+                     Files files, StaffDirectory staff, PolicyRepository policies, PublishedContent content) {
         this.documents = documents;
         this.beneficiaries = beneficiaries;
         this.quotes = quotes;
         this.files = files;
         this.staff = staff;
         this.policies = policies;
+        this.content = content;
     }
 
     List<ApplicationDocument> documentRows(UUID applicationId) {
@@ -137,7 +142,20 @@ class ApplicationParts {
                 .map(ug.ugainsurance.applications.domain.Quote::getRenewalNote).orElse(null);
         return new Renewal(last.getId(), last.getNumber(), last.getEndDate(), was.getPremiumUgx(), was.getSumInsuredUgx(),
                 was.getExcessUgx(), (Map<String, Object>) (Map<String, ?>) was.getTerms(), last.getContentVersionId(),
-                !last.getContentVersionId().equals(a.getContentVersionId()), note);
+                !last.getContentVersionId().equals(a.getContentVersionId()),
+                content.servedTerms(a.getProductId(), monthsCovered(last)), note);
+    }
+
+    /** Unbroken months of cover up to the end of this policy, counting the years it renewed. */
+    private long monthsCovered(Policy last) {
+        LocalDate since = last.getStartDate();
+        UUID earlier = last.getConfirmation().getQuote().getApplication().getRenewsPolicyId();
+        while (earlier != null) {
+            Policy p = policies.findByIdAndInsurerId(earlier, last.getInsurerId()).orElseThrow();
+            since = p.getStartDate();
+            earlier = p.getConfirmation().getQuote().getApplication().getRenewsPolicyId();
+        }
+        return ChronoUnit.MONTHS.between(since, last.getEndDate().plusDays(1));
     }
 
     static InfoRequest infoRequest(Application a) {

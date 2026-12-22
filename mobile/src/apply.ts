@@ -34,7 +34,7 @@ export type Quote = {
 
 export type Renewal = {
   policyId: string; policyNumber: string; endsOn: string; lastPremiumUgx: number; lastSumInsuredUgx: number; lastExcessUgx: number;
-  lastTerms: Quote['terms']; lastVersionId: string; wordingChanged: boolean; note: string | null;
+  lastTerms: Quote['terms']; lastVersionId: string; wordingChanged: boolean; servedTerms: string[]; note: string | null;
 };
 
 export type Stage = { key: string; label: string; state: 'done' | 'current' | 'todo' | 'stopped' };

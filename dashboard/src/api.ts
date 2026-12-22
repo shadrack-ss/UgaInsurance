@@ -145,7 +145,7 @@ export type StaffApplication = {
 
 export type Renewal = {
   policyId: string; policyNumber: string; endsOn: string; lastPremiumUgx: number; lastSumInsuredUgx: number; lastExcessUgx: number
-  lastTerms: Record<string, string[]>; lastVersionId: string; wordingChanged: boolean; note: string | null
+  lastTerms: Record<string, string[]>; lastVersionId: string; wordingChanged: boolean; servedTerms: string[]; note: string | null
 }
 
 export const ugx = (n: number) => 'UGX ' + Math.round(n).toLocaleString('en-UG')

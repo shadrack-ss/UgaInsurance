@@ -326,6 +326,10 @@ class SignAndPayTests {
     void aPolicyNearItsEndGetsARenewalOfferThatIsSignedAndPaidLikeAnyOther() throws Exception {
         String client = client();
         String policy = monthlyPolicy(client);
+        // The six months in the first year's exclusion will have been served by the renewal
+        String before = jdbc.queryForObject("select waiting_periods::text from products where insurer_id = ? and code = 'funeral'", String.class, insurer);
+        jdbc.update("update products set waiting_periods = '[{\"months\": 6, \"terms\": [\"Death from illness in the first 6 months\"]}]' "
+                + "where insurer_id = ? and code = 'funeral'", insurer);
         jdbc.update("update policies set start_date = current_date - 325, end_date = current_date + 40 where id = ?::uuid", policy);
         renewals.run();
         renewals.run();   // the job can run again: one renewal per policy
@@ -337,9 +341,15 @@ class SignAndPayTests {
         staff(post("/v1/staff/applications/" + id + "/take"), null, StaffAuth.UNDERWRITER).andExpect(status().isOk());
         staff(post("/v1/staff/applications/" + id + "/quote"), renewalQuote(30000, null), StaffAuth.UNDERWRITER)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("renewal_note_required"));
+        Map<String, Object> again = renewalQuote(30000, "Funeral costs have gone up this year.");
+        again.put("exclusions", List.of("Death from illness in the first 6 months"));
+        staff(post("/v1/staff/applications/" + id + "/quote"), again, StaffAuth.UNDERWRITER)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("served_waiting_period"));
         staff(post("/v1/staff/applications/" + id + "/quote"), renewalQuote(30000, "Funeral costs have gone up this year."), StaffAuth.UNDERWRITER)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.renewal.lastPremiumUgx").value(24000));
+                .andExpect(jsonPath("$.renewal.lastPremiumUgx").value(24000))
+                .andExpect(jsonPath("$.renewal.servedTerms[0]").value("Death from illness in the first 6 months"));
+        jdbc.update("update products set waiting_periods = ?::jsonb where insurer_id = ? and code = 'funeral'", before, insurer);
 
         JsonNode summary = read(call(get("/v1/applications/" + id + "/summary"), null, client).andExpect(status().isOk())
                 .andExpect(jsonPath("$.renewal.note").value("Funeral costs have gone up this year."))

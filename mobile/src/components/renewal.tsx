@@ -27,8 +27,10 @@ export function RenewalCard({ renewal, quote, versionId }: { renewal: Renewal; q
     const now = quote.terms[k] ?? [];
     const label = k === 'exclusions' ? 'Not covered: ' : '';
     added.push(...now.filter((t) => !was.includes(t)).map((t) => label + t));
-    removed.push(...was.filter((t) => !now.includes(t)).map((t) => label + t));
+    removed.push(...was.filter((t) => !now.includes(t) && !renewal.servedTerms.includes(t)).map((t) => label + t));
   }
+  // Lines from last year that fell away because their waiting period is over
+  const served = Object.values(renewal.lastTerms).flat().filter((t) => renewal.servedTerms.includes(t));
   return (
     <Card style={{ gap: 10 }}>
       <Text style={type.label}>Renewing policy {renewal.policyNumber}</Text>
@@ -47,6 +49,12 @@ export function RenewalCard({ renewal, quote, versionId }: { renewal: Renewal; q
           <Text style={type.label}>What is different</Text>
           {added.map((t) => <Text key={`+${t}`} style={type.body}>New: {t}</Text>)}
           {removed.map((t) => <Text key={`-${t}`} style={type.body}>No longer: {t}</Text>)}
+        </View>
+      )}
+      {served.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <Text style={type.label}>Waiting period over: these no longer apply</Text>
+          {served.map((t) => <Text key={t} style={type.body}>• {t}</Text>)}
         </View>
       )}
       {renewal.wordingChanged && (

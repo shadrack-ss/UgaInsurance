@@ -28,6 +28,8 @@ A job at 06:40 opens a renewal in the underwriting queue 45 days before a policy
 quotes (saying why anything changed), and the client sees this year beside next year, then signs and pays as usual.
 A demo policy ends a year from now, so to show it, first move its `end_date` to 40 days ahead in the database and
 run the job.
+Waiting-period lines drop off a renewal once served. Which lines, and after how many months, is set in
+`products.waiting_periods` (the funeral demo has it); there is no dashboard screen for it yet.
 
 ## Known gaps to say out loud
 - Push messages are not built: stage and payment messages go by SMS and in the app (FR-N-01 partial).

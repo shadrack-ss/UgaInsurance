@@ -72,6 +72,7 @@ export function ApplicationPage({ me }: { me: StaffMe }) {
           <strong>Renewal of policy {app.renewal.policyNumber}, which ends {date(app.renewal.endsOn)}</strong>
           <span>This year: {ugx(app.renewal.lastPremiumUgx)} a year · sum insured {ugx(app.renewal.lastSumInsuredUgx)} · excess {ugx(app.renewal.lastExcessUgx)}.
             {app.renewal.wordingChanged ? ' The policy wording has a newer version.' : ''}</span>
+          {app.renewal.servedTerms.length > 0 && <span>Waiting period served, so left out: {app.renewal.servedTerms.join(' · ')}</span>}
           <span>Quote early enough for the client to have the offer 30 days before cover ends. The answers carry over from last year.</span>
         </div>
       )}
@@ -179,7 +180,7 @@ function Decision({ app, onQuote }: { app: StaffApplication; me: StaffMe; onQuot
   const [excess, setExcess] = useState(last ? String(last.excessUgx) : r ? String(r.lastExcessUgx) : '0')
   const [summary, setSummary] = useState(last?.insuredSummary ?? `${app.product} for ${app.applicant?.name ?? 'the applicant'}`)
   const [terms, setTerms] = useState<Record<string, string>>(() => Object.fromEntries(
-    Object.keys(TERM_NAMES).map((k) => [k, (last?.terms[k] ?? r?.lastTerms[k] ?? app.suggestedTerms[k] ?? []).join('\n')])))
+    Object.keys(TERM_NAMES).map((k) => [k, (last?.terms[k] ?? r?.lastTerms[k]?.filter((t) => !r.servedTerms.includes(t)) ?? app.suggestedTerms[k] ?? []).join('\n')])))
   const [valid, setValid] = useState('30')
   const n = (s: string) => Number(s.replace(/[^\d]/g, ''))
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)

@@ -44,11 +44,12 @@ public final class ApplicationViews {
     /**
      * Set on a renewal (FR-M-07): the policy it renews, with that year's price and cover to
      * compare against. The note says why the price or cover changed; coverChanged means the
-     * policy wording has a newer version.
+     * policy wording has a newer version. servedTerms are lines that no longer apply because
+     * their waiting period is over.
      */
     public record Renewal(UUID policyId, String policyNumber, LocalDate endsOn, long lastPremiumUgx,
                           long lastSumInsuredUgx, long lastExcessUgx, Map<String, Object> lastTerms,
-                          UUID lastVersionId, boolean wordingChanged, String note) {
+                          UUID lastVersionId, boolean wordingChanged, List<String> servedTerms, String note) {
     }
 
     public record Decline(String reason, String guideline, LocalDate reapplyAfter, String howToComplain) {

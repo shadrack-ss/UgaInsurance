@@ -157,6 +157,17 @@ public class PublishedContent {
     }
 
     /** Days a client has to pay a missed instalment before cover pauses (FR-M-06). */
+    /**
+     * Term lines that only applied during a waiting period, for someone covered this many months
+     * (FR-M-07). A product lists them as {@code [{"months": 6, "terms": ["..."]}]}.
+     */
+    public List<String> servedTerms(UUID productId, long monthsCovered) {
+        return products.findById(productId).map(p -> p.getWaitingPeriods().stream()
+                .filter(w -> w.get("months") instanceof Number m && m.intValue() <= monthsCovered)
+                .flatMap(w -> w.get("terms") instanceof List<?> l ? l.stream().map(String::valueOf) : java.util.stream.Stream.empty())
+                .toList()).orElse(List.of());
+    }
+
     public int graceDays(UUID productId) {
         return products.findByIdAndInsurerId(productId, InsurerContext.require()).map(Product::getGraceDays).orElse(30);
     }

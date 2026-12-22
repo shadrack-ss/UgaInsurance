@@ -235,9 +235,17 @@ public class Underwriting {
             if (note.length() > 500) {
                 throw ApiException.badRequest("invalid_renewal_note", "Say what changed in at most 500 characters", "renewalNote");
             }
+            if (terms.values().stream().flatMap(v -> ((List<?>) v).stream()).anyMatch(renewal.servedTerms()::contains)) {
+                throw ApiException.badRequest("served_waiting_period",
+                        "Leave out the waiting period lines: the client has already served that time", "exclusions");
+            }
+            // Dropping what has been served is not a change to explain
+            Map<String, Object> carried = new LinkedHashMap<>();
+            renewal.lastTerms().forEach((k, v) -> carried.put(k, ((List<?>) v).stream()
+                    .filter(t -> !renewal.servedTerms().contains(t)).toList()));
             boolean changed = renewal.wordingChanged() || in.premiumUgx() != renewal.lastPremiumUgx()
                     || in.sumInsuredUgx() != renewal.lastSumInsuredUgx() || in.excessUgx() != renewal.lastExcessUgx()
-                    || !terms.equals(renewal.lastTerms());
+                    || !terms.equals(carried);
             if (changed && note.isEmpty()) {
                 throw ApiException.badRequest("renewal_note_required",
                         "Say in plain words why the price or the cover changed since last year", "renewalNote");
