@@ -195,7 +195,7 @@ function Hero({ products, reading }: { products: CatalogueItem[]; reading: Readi
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const idle = useRef(0);
   const index = useRef(0);
-  index.current = at;
+  useEffect(() => { index.current = at; }, [at]);
   useEffect(() => {
     if (reduce || slides.length < 2) return;
     const t = setInterval(() => {
