@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ApiError } from '../../../api';
-import { longDate, ugx } from '../../../apply';
+import { inFuture, longDate, ugx } from '../../../apply';
 import { Icon } from '../../../components/Icon';
 import { tones } from '../../../components/learn';
 import { Row } from '../../../components/pay';
@@ -39,7 +39,8 @@ export default function PaymentDone() {
     </>}>
       <View style={{ alignItems: 'center', gap: 12, paddingTop: 8 }}>
         <View style={s.tick}><Icon name="check" size={38} color={tones.covered.dot} /></View>
-        <Title center>{policy.payments.filter((p) => p.status === 'successful').length > 1 ? 'Payment received' : 'Your cover is active'}</Title>
+        <Title center>{policy.payments.filter((p) => p.status === 'successful').length > 1 ? 'Payment received'
+          : inFuture(receipt.coverFrom) ? 'Your new cover is paid for' : 'Your cover is active'}</Title>
         <Body center>{receipt.productTitle} {startsToday ? 'starts today' : `runs from ${longDate(receipt.coverFrom)}`}.
           We have also sent your receipt number by SMS.</Body>
       </View>

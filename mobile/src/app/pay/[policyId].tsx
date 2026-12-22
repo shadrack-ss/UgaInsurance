@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../api';
-import { FREQUENCY_NAMES, ugx } from '../../apply';
+import { FREQUENCY_NAMES, ugx, inFuture, longDate } from '../../apply';
 import { Icon } from '../../components/Icon';
 import { tones } from '../../components/learn';
 import { Bullets, Choice, Eyebrow, providerColors, Steps } from '../../components/pay';
@@ -146,7 +146,9 @@ export default function PayScreen() {
           </Card>
         )}
         <Note icon="shield">{first
-          ? 'Your quote and signed summary are saved. Your cover starts as soon as a payment goes through.'
+          ? (inFuture(policy.startDate)
+            ? `Your quote and signed summary are saved. Your cover starts on ${longDate(policy.startDate)}, once a payment has gone through.`
+            : 'Your quote and signed summary are saved. Your cover starts as soon as a payment goes through.')
           : 'Your cover is not affected yet. Pay before the due date to keep it.'}</Note>
         {error && <Note tone="error" icon="info">{error.message}</Note>}
       </Screen>
@@ -170,7 +172,8 @@ export default function PayScreen() {
       <Card style={{ gap: 6 }}>
         <Text style={type.small}>{policy.productTitle} · {(FREQUENCY_NAMES[policy.breakdown.frequency] ?? '').toLowerCase()}</Text>
         <Text style={s.amount}>{ugx(amount)}</Text>
-        <Text style={type.small}>{first ? 'Cover starts as soon as the payment is confirmed.'
+        <Text style={type.small}>{first ? (inFuture(policy.startDate) ? `Cover starts on ${longDate(policy.startDate)}, once the payment is confirmed.`
+          : 'Cover starts as soon as the payment is confirmed.')
           : `Instalment due ${policy.nextDueDate ?? ''}`}</Text>
       </Card>
       <Eyebrow>PAY WITH</Eyebrow>

@@ -52,6 +52,12 @@ export type Application = {
 
 export type ApplicationRow = { id: string; number: string; productId: string; productTitle: string; status: string; stage: string; updatedAt: string; renewsPolicyId: string | null };
 
+/** A day still to come, as the API sends it (2027-02-01): a renewal is paid before its cover starts. */
+export function inFuture(day: string): boolean {
+  const d = new Date();
+  return day > `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export const RELATIONSHIPS = ['spouse', 'child', 'parent', 'sibling', 'other relative', 'friend', 'other'];
 
 async function signedIn(): Promise<string> {

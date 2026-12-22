@@ -360,6 +360,9 @@ class SignAndPayTests {
         // Paid early: the new cover still waits for the old year to finish
         assertThat(jdbc.queryForObject("select n.start_date = o.end_date + 1 and n.status = 'active' from policies n, policies o "
                 + "where n.id = ?::uuid and o.id = ?::uuid", Boolean.class, renewed, policy)).isTrue();
+        call(get("/v1/policies/" + renewed), null, client).andExpect(jsonPath("$.statusLabel").value("Paid, not started yet"));
+        assertThat(jdbc.queryForList("select body from notifications where client_id = ? and channel = 'sms' and template = 'payment_received'",
+                String.class, clients.get(0))).filteredOn(body -> body.contains("Your cover starts on")).hasSize(1);
     }
 
     @Test

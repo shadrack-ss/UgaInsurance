@@ -184,7 +184,7 @@ public class Payments {
     @Transactional(readOnly = true)
     public List<PolicyRow> policies(UUID clientId) {
         return policies.forClient(clientId).stream().map(p -> new PolicyRow(p.id(), p.number(), p.productTitle(), p.category(),
-                p.status(), policyLabel(p.status()), p.startDate(), p.endDate(),
+                p.status(), policyLabel(p.status(), p.startDate()), p.startDate(), p.endDate(),
                 due(p).map(Due::amountUgx).orElse(null))).toList();
     }
 
@@ -204,7 +204,7 @@ public class Payments {
         }
         List<PaymentView> views = tried.stream().map(x -> view(x, p)).toList();
         Optional<Due> due = due(p);
-        return new PolicyAccount(p.id(), p.number(), p.status(), policyLabel(p.status()), p.productTitle(), p.category(),
+        return new PolicyAccount(p.id(), p.number(), p.status(), policyLabel(p.status(), p.startDate()), p.productTitle(), p.category(),
                 p.insuredSummary(), p.sumInsuredUgx(), p.excessUgx(), p.startDate(), p.endDate(), p.signedAt(),
                 p.activatedAt(), p.applicationId(), breakdown, rows, views, due.map(Due::amountUgx).orElse(null),
                 due.map(Due::dueDate).orElse(null), views.stream().filter(v -> OPEN.contains(v.status())).findFirst().orElse(null));
@@ -362,11 +362,12 @@ public class Payments {
         audit.record(Actor.SYSTEM, "payment_received", "payments", p.getId(), Map.of("receipt", p.getReceiptNo()));
         String phone = clients.find(p.getClientId()).map(ClientDirectory.Person::phone).orElse(p.getPayerPhone());
         // The receipt number only: no amount or names in the SMS (FR-N-04)
+        boolean later = policy.startDate().isAfter(LocalDate.now(KAMPALA));
         notices.tell(p.getClientId(), phone, "payment_received",
                 "UgaInsurance: payment received, receipt " + p.getReceiptNo() + "."
-                        + (starting ? " Your cover is now active." : "") + " Open the app for details.",
+                        + (!starting ? "" : later ? " Your cover starts on " + policy.startDate() + "." : " Your cover is now active.") + " Open the app for details.",
                 starting ? "Payment received (receipt " + p.getReceiptNo() + "). Your " + policy.productTitle()
-                        + " is active from " + policy.startDate() + "."
+                        + (later ? " starts on " : " is active from ") + policy.startDate() + "."
                         : "Payment received (receipt " + p.getReceiptNo() + "). Thank you.");
         return true;
     }
@@ -476,7 +477,11 @@ public class Payments {
         };
     }
 
-    static String policyLabel(String status) {
+    /** A renewal paid early is active but gives no cover until its first day. */
+    static String policyLabel(String status, LocalDate start) {
+        if (Policies.ACTIVE.equals(status) && start.isAfter(LocalDate.now(KAMPALA))) {
+            return "Paid, not started yet";
+        }
         return switch (status) {
             case "awaiting_payment" -> "Waiting for the first payment";
             case "active" -> "Active";

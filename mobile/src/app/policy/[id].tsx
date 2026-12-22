@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../api';
-import { apply, ApplicationRow, FREQUENCY_NAMES, longDate, ugx } from '../../apply';
+import { apply, ApplicationRow, FREQUENCY_NAMES, inFuture, longDate, ugx } from '../../apply';
 import { Icon } from '../../components/Icon';
 import { tones } from '../../components/learn';
 import { Eyebrow, Row } from '../../components/pay';
@@ -48,7 +48,8 @@ export default function PolicyScreen() {
         <Text style={type.small}>Policy {p.number}</Text>
       </View>
       {p.status === 'awaiting_payment' && (
-        <Note icon="clock">You have signed. Cover starts as soon as the first payment is confirmed.</Note>
+        <Note icon="clock">You have signed. {inFuture(p.startDate) ? `Cover starts on ${longDate(p.startDate)}, once the first payment is confirmed.`
+          : 'Cover starts as soon as the first payment is confirmed.'}</Note>
       )}
       {renewal && (
         <Button label={renewal.status === 'quoted' || renewal.status === 'confirmed' ? 'See your renewal offer' : 'Renewal being prepared'}

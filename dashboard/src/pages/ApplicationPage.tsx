@@ -51,7 +51,8 @@ export function ApplicationPage({ me }: { me: StaffMe }) {
         <Badge tone={stageTone(app.status)}>{app.stage}</Badge>
       </header>
       {toast && <p className="note" role="status">{toast}</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {/* The form is far below: bring a refusal into view */}
+      {error && <p className="error" role="alert" ref={(el) => el?.scrollIntoView({ block: 'center' })}>{error}</p>}
       {app.healthHidden && (
         <div className="banner" style={{ background: '#fbe9d7' }}>
           <strong>Health answers are hidden from you</strong>
