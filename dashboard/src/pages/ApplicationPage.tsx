@@ -66,6 +66,15 @@ export function ApplicationPage({ me }: { me: StaffMe }) {
         </div>
       )}
 
+      {app.renewal && (
+        <div className="banner" style={{ background: '#e8f0fb' }}>
+          <strong>Renewal of policy {app.renewal.policyNumber}, which ends {date(app.renewal.endsOn)}</strong>
+          <span>This year: {ugx(app.renewal.lastPremiumUgx)} a year · sum insured {ugx(app.renewal.lastSumInsuredUgx)} · excess {ugx(app.renewal.lastExcessUgx)}.
+            {app.renewal.wordingChanged ? ' The policy wording has a newer version.' : ''}</span>
+          <span>Quote early enough for the client to have the offer 30 days before cover ends. The answers carry over from last year.</span>
+        </div>
+      )}
+
       <div className="review">
         <div className="stack">
           <section className="panel-card">
@@ -162,12 +171,14 @@ export function ApplicationPage({ me }: { me: StaffMe }) {
 
 function Decision({ app, onQuote }: { app: StaffApplication; me: StaffMe; onQuote: (body: unknown) => void }) {
   const last = app.quotes.find((q) => q.status === 'issued')
-  const [premium, setPremium] = useState(last ? String(last.premiumUgx) : '')
-  const [sum, setSum] = useState(last ? String(last.sumInsuredUgx) : '')
-  const [excess, setExcess] = useState(last ? String(last.excessUgx) : '0')
+  const r = app.renewal
+  const [premium, setPremium] = useState(last ? String(last.premiumUgx) : r ? String(r.lastPremiumUgx) : '')
+  const [note, setNote] = useState(r?.note ?? '')
+  const [sum, setSum] = useState(last ? String(last.sumInsuredUgx) : r ? String(r.lastSumInsuredUgx) : '')
+  const [excess, setExcess] = useState(last ? String(last.excessUgx) : r ? String(r.lastExcessUgx) : '0')
   const [summary, setSummary] = useState(last?.insuredSummary ?? `${app.product} for ${app.applicant?.name ?? 'the applicant'}`)
   const [terms, setTerms] = useState<Record<string, string>>(() => Object.fromEntries(
-    Object.keys(TERM_NAMES).map((k) => [k, (last?.terms[k] ?? app.suggestedTerms[k] ?? []).join('\n')])))
+    Object.keys(TERM_NAMES).map((k) => [k, (last?.terms[k] ?? r?.lastTerms[k] ?? app.suggestedTerms[k] ?? []).join('\n')])))
   const [valid, setValid] = useState('30')
   const n = (s: string) => Number(s.replace(/[^\d]/g, ''))
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
@@ -185,7 +196,15 @@ function Decision({ app, onQuote }: { app: StaffApplication; me: StaffMe; onQuot
         <label key={k}>{label} <span className="small">one per line</span>
           <textarea rows={3} value={terms[k]} onChange={(e) => setTerms({ ...terms, [k]: e.target.value })} /></label>
       ))}
-      <label>Valid for (days)<input inputMode="numeric" value={valid} onChange={(e) => setValid(e.target.value)} /></label>
+      {r ? (
+        <>
+          <label>Why the price or cover changed <span className="small">the client reads this</span>
+            <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
+          <p className="small">Cover starts the day after the current policy ends. The offer stands until then.</p>
+        </>
+      ) : (
+        <label>Valid for (days)<input inputMode="numeric" value={valid} onChange={(e) => setValid(e.target.value)} /></label>
+      )}
       {yearly > 0 && (
         <p className="small">Client sees: {app.frequencyPreview.map((f) =>
           `${f.frequency.replace('_', '-')} ${ugx(Math.ceil(yearly * f.instalmentUgx / 100000))} × ${f.payments}`).join(' · ')}</p>
@@ -193,7 +212,7 @@ function Decision({ app, onQuote }: { app: StaffApplication; me: StaffMe; onQuot
       <button className="primary" disabled={!yearly || !n(sum)} onClick={() => onQuote({
         premiumUgx: yearly, sumInsuredUgx: n(sum), excessUgx: n(excess), insuredSummary: summary,
         benefits: lines(terms.benefits), limits: lines(terms.limits), conditions: lines(terms.conditions), exclusions: lines(terms.exclusions),
-        validDays: n(valid),
+        validDays: n(valid), renewalNote: r ? note : undefined,
       })}>{last ? 'Issue a new quote' : 'Issue quote'}</button>
       {last && <p className="small">The current quote stays on record; the new one replaces it for the client.</p>}
     </section>

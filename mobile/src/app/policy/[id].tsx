@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../api';
-import { FREQUENCY_NAMES, longDate, ugx } from '../../apply';
+import { apply, ApplicationRow, FREQUENCY_NAMES, longDate, ugx } from '../../apply';
 import { Icon } from '../../components/Icon';
 import { tones } from '../../components/learn';
 import { Eyebrow, Row } from '../../components/pay';
@@ -24,9 +24,12 @@ export default function PolicyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [p, setP] = useState<PolicyAccount | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [renewal, setRenewal] = useState<ApplicationRow | null>(null);
 
   useFocusEffect(useCallback(() => {
     pay.policy(id).then(setP).catch((e: ApiError) => setError(e.message));
+    apply.mine().then((rows) => setRenewal(rows.find((r) => r.renewsPolicyId === id
+      && ['submitted', 'info_requested', 'quoted', 'confirmed'].includes(r.status)) ?? null)).catch(() => setRenewal(null));
   }, [id]));
 
   if (!p) {
@@ -46,6 +49,10 @@ export default function PolicyScreen() {
       </View>
       {p.status === 'awaiting_payment' && (
         <Note icon="clock">You have signed. Cover starts as soon as the first payment is confirmed.</Note>
+      )}
+      {renewal && (
+        <Button label={renewal.status === 'quoted' || renewal.status === 'confirmed' ? 'See your renewal offer' : 'Renewal being prepared'}
+          onPress={() => router.push(`/apply/status/${renewal.id}`)} />
       )}
       <Card style={{ gap: 10 }}>
         <Row label="Cover period" value={`${longDate(p.startDate)} – ${longDate(p.endDate)}`} />

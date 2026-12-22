@@ -5,6 +5,7 @@ import { ApiError } from '../../../api';
 import { Application, apply, FREQUENCY_NAMES, longDate, ugx, upload } from '../../../apply';
 import { pickDocument } from '../../../components/apply';
 import { Icon } from '../../../components/Icon';
+import { RenewalCard } from '../../../components/renewal';
 import { tones } from '../../../components/learn';
 import { Body, Button, Card, Field, Note, Screen, TextLink, Title } from '../../../components/ui';
 import { colors, fonts, type } from '../../../theme';
@@ -64,7 +65,7 @@ export default function ApplicationStatus() {
   const sinceRequest = app.infoRequest ? app.documents.filter((d) => d.createdAt > app.infoRequest!.requestedAt) : [];
 
   return (
-    <Screen title={q && app.status === 'quoted' ? 'Your quote' : 'Your application'} onBack={() => router.replace('/policies')}
+    <Screen title={app.renewal ? 'Your renewal' : q && app.status === 'quoted' ? 'Your quote' : 'Your application'} onBack={() => router.replace('/policies')}
       actions={app.status === 'quoted' || app.status === 'confirmed' ? (
         <Button label={app.status === 'confirmed' ? 'Continue signing' : 'Review and sign'} onPress={() => router.push(`/apply/sign/${app.id}`)} />
       ) : app.status === 'signed' ? (
@@ -96,6 +97,8 @@ export default function ApplicationStatus() {
           </View>
         ))}
       </View>
+
+      {app.renewal && !app.decline && <RenewalCard renewal={app.renewal} quote={q} versionId={app.contentVersionId} />}
 
       {app.status === 'info_requested' && app.infoRequest && (
         <View style={{ gap: 12 }}>
@@ -146,7 +149,7 @@ export default function ApplicationStatus() {
             <View style={s.rule} />
             <Row label="Sum insured" value={ugx(q.sumInsuredUgx)} />
             <Row label="Your excess" value={q.excessUgx ? `${ugx(q.excessUgx)} per claim` : 'None'} />
-            <Row label="Cover starts" value="When payment is confirmed" />
+            <Row label="Cover starts" value={app.renewal ? longDate(q.coverStart) : 'When payment is confirmed'} />
             <Row label="Quote valid until" value={longDate(q.validUntil)} />
           </Card>
           <Card style={{ gap: 8 }}>

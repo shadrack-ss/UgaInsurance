@@ -140,6 +140,12 @@ export type StaffApplication = {
   health: boolean; healthHidden: boolean; assignedTo: string | null; mine: boolean; canTake: boolean; canDecide: boolean
   canRequestInfo: boolean; frequencyPreview: FrequencyOption[]; suggestedTerms: Record<string, string[]>
   waitingSeconds: number; submittedAt: string | null
+  renewal: Renewal | null
+}
+
+export type Renewal = {
+  policyId: string; policyNumber: string; endsOn: string; lastPremiumUgx: number; lastSumInsuredUgx: number; lastExcessUgx: number
+  lastTerms: Record<string, string[]>; lastVersionId: string; wordingChanged: boolean; note: string | null
 }
 
 export const ugx = (n: number) => 'UGX ' + Math.round(n).toLocaleString('en-UG')

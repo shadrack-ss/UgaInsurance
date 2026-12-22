@@ -173,7 +173,7 @@ of the requirements delivered:
 python3 scripts/must-count.py
 ```
 
-It reads Appendix A of the plan and prints the Musts delivered in full, in part and later. Today: **53 of 58
+It reads Appendix A of the plan and prints the Musts delivered in full, in part and later. Today: **54 of 58
 functional Musts** in full, 4 partial (push messages, the messages/FAQ/branding screens, refunds, staff invites
 through Keycloak) and 1 later (renewal offers); **21 of 26** non-functional and interface Musts, the rest being
 measured or user-tested after the deadline.

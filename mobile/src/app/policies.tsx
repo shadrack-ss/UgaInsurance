@@ -75,7 +75,7 @@ export default function Policies() {
             <Pressable key={r.id} style={s.row} accessibilityRole="button" accessibilityLabel={`${r.productTitle}, ${r.stage}`}
               onPress={() => router.push(r.status === 'draft' ? `/apply/${r.id}` : `/apply/status/${r.id}`)}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.title}>{r.productTitle}</Text>
+                <Text style={s.title}>{r.productTitle}{r.renewsPolicyId ? ' · renewal' : ''}</Text>
                 <Text style={type.small}>{r.number} · updated {longDate(r.updatedAt)}</Text>
                 <View style={[s.badge, { backgroundColor: tone.bg }]}><Text style={[s.badgeText, { color: tone.fg }]}>{r.stage}</Text></View>
               </View>

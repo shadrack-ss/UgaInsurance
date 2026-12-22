@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../../api';
 import { FREQUENCY_NAMES, longDate, ugx } from '../../../apply';
+import { RenewalCard } from '../../../components/renewal';
 import { tones } from '../../../components/learn';
 import { Bullets, Eyebrow, Row, Tick } from '../../../components/pay';
 import { Body, Button, Card, CodeBoxes, Note, Screen, TextLink, Title } from '../../../components/ui';
@@ -160,6 +161,7 @@ export default function SignScreen() {
       <Text style={s.step}>STEP 3 OF 4 · SUMMARY</Text>
       <Title>What you are agreeing to</Title>
       {sum.quoteExpired && <Note tone="error" icon="info">This quote has expired. Ask the insurer for a new one.</Note>}
+      {sum.renewal && <RenewalCard renewal={sum.renewal} quote={q} versionId={sum.versionId} />}
       {q && chosen && (
         <>
           {q.frequencyOptions.length > 1 && (
@@ -207,7 +209,7 @@ export default function SignScreen() {
               <Text style={s.premium}>{ugx(chosen.instalmentUgx)} <Text style={type.body}>{per(chosen.frequency)}</Text></Text>
               {chosen.payments > 1 && <Text style={type.small}>{chosen.payments} payments, {ugx(chosen.totalUgx)} a year in total</Text>}
               <Row label="Your excess" value={q.excessUgx ? `${ugx(q.excessUgx)} per claim` : 'None'} />
-              <Row label="Cover starts" value="When the first payment is confirmed" />
+              <Row label="Cover starts" value={sum.renewal && q ? longDate(q.coverStart) : 'When the first payment is confirmed'} />
               {sum.coverEnd && <Row label="Cover runs" value="One year" />}
               <Row label="Quote valid until" value={longDate(q.validUntil)} />
             </View>

@@ -23,9 +23,15 @@ appear on the staff screens only. For the phone, register a new number as in ste
 | 8. UC-05 Track a claim | Phone | Open the claim: stage, the written reason, a message from the officer. | The client sees the same stages the officer works through. |
 | 9. Operations | `administrator@…`, `finance.officer@…` | Clients → open a record (a reason is asked for and logged). Payments → match the stray UGX 1,575 to Brian's policy (copy its ID from Policies by state, in the grace state), see the failed payment. Team → ask to change a limit, then approve as `administrator2@…`. Audit log → search, then Check the chain. Export → download policies. | Everything is logged. Changes to who may do what need a second administrator. Matching money needs the exact amount. |
 
+## Renewal (FR-M-07)
+A job at 06:40 opens a renewal in the underwriting queue 45 days before a policy ends. The underwriter takes it,
+quotes (saying why anything changed), and the client sees this year beside next year, then signs and pays as usual.
+A demo policy ends a year from now, so to show it, first move its `end_date` to 40 days ahead in the database and
+run the job.
+
 ## Known gaps to say out loud
 - Push messages are not built: stage and payment messages go by SMS and in the app (FR-N-01 partial).
 - Refunds are marked, not paid. Staff invites are made in Keycloak, not in the dashboard.
-- Messages, FAQ and branding screens, renewal offers, the AI assistant and other languages come after the deadline.
+- Messages, FAQ and branding screens, the AI assistant and other languages come after the deadline.
 - Nothing has been measured for speed or availability, and no user test has been run (NFR-P-02, NFR-AV, NFR-U-02).
 - The 14-day complaint reply, 30-day data request and approval limits are placeholders until the supervisors confirm them.

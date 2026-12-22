@@ -1,5 +1,5 @@
 import { API_URL, ApiError, call } from './api';
-import { Beneficiary, Quote } from './apply';
+import { Beneficiary, Quote, Renewal } from './apply';
 import { token } from './session';
 
 /** Signing and paying (UC-03): the summary, the SMS code, mobile money and the policy's money. */
@@ -15,6 +15,7 @@ export type Summary = {
   coverEnd: string | null; beneficiariesMode: 'none' | 'offered' | 'required'; beneficiaries: Beneficiary[];
   confirmedAt: string | null; quoteExpired: boolean; signing: Signing | null;
   policy: { id: string; number: string; status: string; firstPaymentUgx: number } | null;
+  renewal: Renewal | null;
 };
 
 export type Payment = {

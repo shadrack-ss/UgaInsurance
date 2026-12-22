@@ -104,7 +104,7 @@ Proposed dates skip Sun 20 Dec, 25–27 Dec and 1 Jan. Adjust as needed.
 ### Expected result
 If Days 1–9 land, **54 of 58 Musts** work in full (93%). *Counted by `scripts/must-count.py` after Day 10: 53 of 58 in full, because FR-N-01 and FR-S-11 turned out partial.* The other four: FR-N-01 has SMS and
 in-app messages but no push, FR-S-10 has only the main items editable, FR-S-16 has no refunds, and
-FR-M-07 (renewal offers) waits until after the deadline. If Day 9 is cut, the count is **47 of 58,
+FR-M-07 (renewal offers) was to wait, and was built on 22 Dec, making 54. If Day 9 is cut, the count is **47 of 58,
 81%**, so Day 9 should be cut only in part: client record, data requests and complaints
 first. Appendix A has the exact mapping.
 
@@ -112,7 +112,7 @@ first. Appendix A has the exact mapping.
 1. Real integrations: SMS gateway, MTN and Airtel sandboxes then live, FCM, the insurer's OIDC.
 2. Security hardening: PostgreSQL RLS, KMS, certificate pinning, fingerprint unlock, virus
    scanning, external security review, DPIA.
-3. Remaining Musts: renewal offers (FR-M-07), the rest of FR-S-10 and FR-S-16 (refunds).
+3. Remaining Musts: the rest of FR-S-10 and FR-S-16 (refunds).
 4. NFR verification: 3G and 2 GB phone tests, load test of 200 users, WCAG check, backup and
    timed restore, monitoring.
 5. Should and Could items, AI assistant, translations.
@@ -239,7 +239,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | FR-M-04 | M | Payment history and breakdown | D6 |
 | FR-M-05 | S | Frequencies, schedule, reminder 3 days before | D5 (frequencies), D8 (reminders) |
 | FR-M-06 | M | Missed instalment: grace, pause, cancel | D8 |
-| FR-M-07 | M | Renewal offer 30 days before end | **Later** |
+| FR-M-07 | M | Renewal offer 30 days before end | D10 (built after the plan, 22 Dec; underwriter prices it) |
 | FR-M-08 | M | Failed payment screen and retry | D6 |
 
 ### Claim (C)
@@ -346,7 +346,7 @@ against a mock service; **Later** = after the deadline. M = Must, S = Should, C 
 | NFR-L-01 | S | Four languages | Later |
 
 **Must FR count** (checked by script): 58 total. Full by D8: 47. Full by D9: 54. Partial:
-FR-N-01 (no push), FR-S-10, FR-S-16. Later: FR-M-07. FR-AI-03 counts only if the assistant is built.
+FR-N-01 (no push), FR-S-10, FR-S-16. FR-M-07 added 22 Dec. FR-AI-03 counts only if the assistant is built.
 
 ## Appendix B — Design rules from the SDD that are easy to miss
 

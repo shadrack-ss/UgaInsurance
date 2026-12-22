@@ -32,6 +32,11 @@ export type Quote = {
   issuedByRole: string | null; status: string; createdAt: string;
 };
 
+export type Renewal = {
+  policyId: string; policyNumber: string; endsOn: string; lastPremiumUgx: number; lastSumInsuredUgx: number; lastExcessUgx: number;
+  lastTerms: Quote['terms']; lastVersionId: string; wordingChanged: boolean; note: string | null;
+};
+
 export type Stage = { key: string; label: string; state: 'done' | 'current' | 'todo' | 'stopped' };
 
 export type Application = {
@@ -42,9 +47,10 @@ export type Application = {
   quote: Quote | null;
   decline: { reason: string; guideline: string; reapplyAfter: string | null; howToComplain: string } | null;
   submittedAt: string | null; createdAt: string; updatedAt: string | null;
+  renewal: Renewal | null;
 };
 
-export type ApplicationRow = { id: string; number: string; productId: string; productTitle: string; status: string; stage: string; updatedAt: string };
+export type ApplicationRow = { id: string; number: string; productId: string; productTitle: string; status: string; stage: string; updatedAt: string; renewsPolicyId: string | null };
 
 export const RELATIONSHIPS = ['spouse', 'child', 'parent', 'sibling', 'other relative', 'friend', 'other'];
 

@@ -52,10 +52,9 @@ public class ClientClaims {
      */
     static final ZoneId KAMPALA = ZoneId.of("Africa/Kampala");
     /**
-     * A claim can be reported while the policy is active or in its grace period after a missed instalment.
-     * Awaiting payment, paused and cancelled policies give no cover.
+     * A claim can be reported while the policy is active, in its grace period after a missed instalment, or ended
+     * (for something that happened during its year). Awaiting payment, paused and cancelled policies cannot.
      */
-    // An ended policy stays claimable, for something that happened during its year
     static final Set<String> CLAIMABLE = Set.of("active", "grace_period", "expired");
     /**
      * What the phone makes for a draft: 8 to 64 letters, digits, "-" and "_". Nothing else is accepted, so the
