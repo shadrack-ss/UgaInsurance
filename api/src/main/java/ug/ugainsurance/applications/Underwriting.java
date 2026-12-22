@@ -21,6 +21,7 @@ import ug.ugainsurance.applications.ApplicationViews.InfoInput;
 import ug.ugainsurance.applications.ApplicationViews.PendingDecline;
 import ug.ugainsurance.applications.ApplicationViews.QueueRow;
 import ug.ugainsurance.applications.ApplicationViews.QuoteInput;
+import ug.ugainsurance.applications.ApplicationViews.Renewal;
 import ug.ugainsurance.applications.ApplicationViews.Reading;
 import ug.ugainsurance.applications.ApplicationViews.StaffApplication;
 import ug.ugainsurance.applications.domain.Application;
@@ -120,7 +121,7 @@ public class Underwriting {
             }
             StaffDirectory.Person to = a.getAssignedToId() == null ? null : people.get(a.getAssignedToId());
             boolean h = Boolean.TRUE.equals(a.getHasHealth());
-            out.add(new QueueRow(a.getId(), a.getNumber(), clientName(a), productTitle(a), reading(a), a.getStatus(),
+            out.add(new QueueRow(a.getId(), a.getNumber(), clientName(a), a.getRenewsPolicyId() == null ? productTitle(a) : productTitle(a) + " · renewal", reading(a), a.getStatus(),
                     staffStage(a.getStatus()), waiting(a), ApplicationStates.INFO_REQUESTED.equals(a.getStatus()),
                     a.getSubmittedAt(), to == null ? null : to.name(), mine, h, h && !seesHealth));
         }
@@ -210,13 +211,38 @@ public class Underwriting {
         terms.put("limits", list(in.limits(), "limits", false));
         terms.put("conditions", list(in.conditions(), "conditions", false));
         terms.put("exclusions", list(in.exclusions(), "exclusions", true));
-        LocalDate start = in.coverStart() == null ? LocalDate.now() : in.coverStart();
-        if (start.isBefore(LocalDate.now()) || start.isAfter(LocalDate.now().plusMonths(6))) {
-            throw ApiException.badRequest("invalid_cover_start", "Cover starts today or within 6 months", "coverStart");
-        }
-        int valid = in.validDays() == null ? 30 : in.validDays();
-        if (valid < 1 || valid > 60) {
-            throw ApiException.badRequest("invalid_validity", "A quote is valid for 1 to 60 days", "validDays");
+        Renewal renewal = parts.renewal(a);
+        String note = null;
+        LocalDate today = LocalDate.now();
+        LocalDate start;
+        LocalDate validUntil;
+        if (renewal == null) {
+            start = in.coverStart() == null ? today : in.coverStart();
+            if (start.isBefore(today) || start.isAfter(today.plusMonths(6))) {
+                throw ApiException.badRequest("invalid_cover_start", "Cover starts today or within 6 months", "coverStart");
+            }
+            int valid = in.validDays() == null ? 30 : in.validDays();
+            if (valid < 1 || valid > 60) {
+                throw ApiException.badRequest("invalid_validity", "A quote is valid for 1 to 60 days", "validDays");
+            }
+            validUntil = today.plusDays(valid);
+        } else {
+            // The new year follows straight on from the old one, and the offer stands until that one ends
+            boolean ended = renewal.endsOn().isBefore(today);
+            start = ended ? today : renewal.endsOn().plusDays(1);
+            validUntil = ended ? today.plusDays(14) : renewal.endsOn();
+            note = in.renewalNote() == null ? "" : in.renewalNote().trim();
+            if (note.length() > 500) {
+                throw ApiException.badRequest("invalid_renewal_note", "Say what changed in at most 500 characters", "renewalNote");
+            }
+            boolean changed = renewal.wordingChanged() || in.premiumUgx() != renewal.lastPremiumUgx()
+                    || in.sumInsuredUgx() != renewal.lastSumInsuredUgx() || in.excessUgx() != renewal.lastExcessUgx()
+                    || !terms.equals(renewal.lastTerms());
+            if (changed && note.isEmpty()) {
+                throw ApiException.badRequest("renewal_note_required",
+                        "Say in plain words why the price or the cover changed since last year", "renewalNote");
+            }
+            note = note.isEmpty() ? null : note;
         }
         PublishedContent.ProductTerms p = content.terms(a.getProductId()).orElseThrow();
         List<FrequencyOption> options = ApplicationParts.frequencies(in.premiumUgx(), p.paymentFrequencies());
@@ -233,7 +259,8 @@ public class Underwriting {
         q.setFrequencyOptions(options.stream().map(o -> Map.<String, Object>of("frequency", o.frequency(),
                 "instalment_ugx", o.instalmentUgx(), "payments", o.payments(), "total_ugx", o.totalUgx())).toList());
         q.setCoverStart(start);
-        q.setValidUntil(LocalDate.now().plusDays(valid));
+        q.setValidUntil(validUntil);
+        q.setRenewalNote(note);
         q = quotes.save(q);
         for (Quote old : quotes.findByApplicationIdOrderByCreatedAtDesc(a.getId())) {
             if (!old.getId().equals(q.getId()) && "issued".equals(old.getStatus())) {
@@ -247,8 +274,14 @@ public class Underwriting {
         a.setUpdatedAt(now);
         states.move(a, ApplicationStates.QUOTED, actor, "quote_issued", null);
         applications.save(a);
-        tell(a, "quote_ready", "UgaInsurance: your quote for application " + a.getNumber() + " is ready. Open the app to see it.",
-                "Your quote for " + productTitle(a) + " is ready.");
+        if (renewal == null) {
+            tell(a, "quote_ready", "UgaInsurance: your quote for application " + a.getNumber() + " is ready. Open the app to see it.",
+                    "Your quote for " + productTitle(a) + " is ready.");
+        } else {
+            tell(a, "renewal_offer", "UgaInsurance: your renewal offer for policy " + renewal.policyNumber() + " is ready. Your cover ends on "
+                    + renewal.endsOn() + ". Open the app to see it.", "Your renewal offer for " + productTitle(a)
+                    + " is ready. Your cover ends on " + renewal.endsOn() + ".");
+        }
         return view(actor, a);
     }
 
@@ -327,7 +360,7 @@ public class Underwriting {
                 open && a.getAssignedToId() == null && (!h || seesHealth),
                 canDecide, ApplicationStates.SUBMITTED.equals(a.getStatus()),
                 ApplicationParts.frequencies(100_000, p.paymentFrequencies()), suggestedTerms(a),
-                waiting(a), a.getSubmittedAt());
+                waiting(a), a.getSubmittedAt(), parts.renewal(a));
     }
 
     /** Terms taken from the cards the client read, for the underwriter to adjust (FR-P-04). */

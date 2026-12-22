@@ -77,6 +77,9 @@ class SignAndPayTests {
     @Autowired
     Instalments instalments;
 
+    @Autowired
+    ug.ugainsurance.applications.RenewalOffers renewals;
+
     UUID insurer;
     final List<UUID> clients = new ArrayList<>();
     final List<String> phones = new ArrayList<>();
@@ -93,6 +96,7 @@ class SignAndPayTests {
             List<UUID> policies = jdbc.queryForList("select id from policies where client_id = ?", UUID.class, c);
             jdbc.update("update unmatched_payment set matched_payment_id = null where matched_payment_id in (select id from payments where client_id = ?)", c);
             jdbc.update("delete from payments where client_id = ?", c);
+            jdbc.update("update applications set renews_policy_id = null where client_id = ?", c);
             policies.forEach(p -> jdbc.update("delete from approval where entity = 'policies' and entity_id = ?", p));
             policies.forEach(p -> jdbc.update("delete from payment_schedule where policy_id = ?", p));
             jdbc.update("delete from policies where client_id = ?", c);
@@ -318,7 +322,68 @@ class SignAndPayTests {
         call(get("/v1/policies"), null, owner).andExpect(jsonPath("$[0].status").value("awaiting_payment"));
     }
 
+    @Test
+    void aPolicyNearItsEndGetsARenewalOfferThatIsSignedAndPaidLikeAnyOther() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        jdbc.update("update policies set start_date = current_date - 325, end_date = current_date + 40 where id = ?::uuid", policy);
+        renewals.run();
+        renewals.run();   // the job can run again: one renewal per policy
+        List<String> open = jdbc.queryForList("select id::text from applications where renews_policy_id = ?::uuid", String.class, policy);
+        assertThat(open).hasSize(1);
+        String id = open.get(0);
+        assertThat(jdbc.queryForObject("select count(*) from beneficiaries where application_id = ?::uuid", Integer.class, id)).isEqualTo(2);
+
+        staff(post("/v1/staff/applications/" + id + "/take"), null, StaffAuth.UNDERWRITER).andExpect(status().isOk());
+        staff(post("/v1/staff/applications/" + id + "/quote"), renewalQuote(30000, null), StaffAuth.UNDERWRITER)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("renewal_note_required"));
+        staff(post("/v1/staff/applications/" + id + "/quote"), renewalQuote(30000, "Funeral costs have gone up this year."), StaffAuth.UNDERWRITER)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.renewal.lastPremiumUgx").value(24000));
+
+        JsonNode summary = read(call(get("/v1/applications/" + id + "/summary"), null, client).andExpect(status().isOk())
+                .andExpect(jsonPath("$.renewal.note").value("Funeral costs have gone up this year."))
+                .andExpect(jsonPath("$.renewal.lastPremiumUgx").value(24000))
+                .andExpect(jsonPath("$.quote.premiumUgx").value(30000)));
+        // The new year starts the day after the old one ends
+        assertThat(summary.get("coverStart").asString())
+                .isEqualTo(jdbc.queryForObject("select (end_date + 1)::text from policies where id = ?::uuid", String.class, policy));
+        String sms = jdbc.queryForObject("select body from notifications where client_id = ? and channel = 'sms' and template = 'renewal_offer'",
+                String.class, clients.get(0));
+        assertThat(sms).doesNotContain("30,000").doesNotContain("30000");
+
+        confirm(client, id, "yearly");
+        String renewed = read(call(post("/v1/applications/" + id + "/sign"), Map.of("code", sendCode(client, id)), client)
+                .andExpect(status().isOk())).get("policy").get("id").asString();
+        JsonNode pay = read(call(post("/v1/policies/" + renewed + "/payments"), Map.of("provider", "mtn"), client).andExpect(status().isCreated()));
+        answer(pay.get("reference").asString(), "approve");
+        // Paid early: the new cover still waits for the old year to finish
+        assertThat(jdbc.queryForObject("select n.start_date = o.end_date + 1 and n.status = 'active' from policies n, policies o "
+                + "where n.id = ?::uuid and o.id = ?::uuid", Boolean.class, renewed, policy)).isTrue();
+    }
+
+    @Test
+    void aPolicyNotYetDueGetsNoRenewalAndOneWhoseYearIsOverEnds() throws Exception {
+        String client = client();
+        String policy = monthlyPolicy(client);
+        renewals.run();
+        assertThat(jdbc.queryForObject("select count(*) from applications where renews_policy_id = ?::uuid", Integer.class, policy)).isZero();
+        jdbc.update("update policies set start_date = current_date - 366, end_date = current_date - 1 where id = ?::uuid", policy);
+        renewals.run();
+        assertThat(jdbc.queryForObject("select status from policies where id = ?::uuid", String.class, policy)).isEqualTo("expired");
+        // Something that happened during the year can still be claimed
+        call(get("/v1/policies/" + policy + "/claim-guide"), null, client)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.canClaim").value(true));
+    }
+
     // ---- helpers ----
+
+    private static Map<String, Object> renewalQuote(long premium, String note) {
+        Map<String, Object> q = new java.util.HashMap<>(Map.of("premiumUgx", premium, "sumInsuredUgx", 5_000_000, "excessUgx", 0,
+                "insuredSummary", "Funeral cover for one person", "benefits", List.of("Cash payout"), "exclusions", List.of("Suicide in year one")));
+        q.put("renewalNote", note);
+        return q;
+    }
 
     @Test
     void anInstalmentIsRemindedOnceAndTheMessageNamesNoAmount() throws Exception {

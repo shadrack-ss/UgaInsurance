@@ -350,4 +350,15 @@ public class Application {
     public void setDecidedAt(OffsetDateTime decidedAt) {
         this.decidedAt = decidedAt;
     }
+
+    @Column(name = "renews_policy_id")
+    private UUID renewsPolicyId;
+
+    public UUID getRenewsPolicyId() {
+        return renewsPolicyId;
+    }
+
+    public void setRenewsPolicyId(UUID renewsPolicyId) {
+        this.renewsPolicyId = renewsPolicyId;
+    }
 }

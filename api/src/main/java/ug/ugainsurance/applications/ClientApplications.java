@@ -116,7 +116,7 @@ public class ClientApplications {
     public List<ClientRow> mine(UUID clientId) {
         return applications.findByClientIdOrderByCreatedAtDesc(clientId).stream().map(a -> new ClientRow(a.getId(),
                 a.getNumber(), a.getProductId(), title(a), a.getStatus(), ApplicationParts.clientStage(a.getStatus()),
-                a.getUpdatedAt() == null ? a.getCreatedAt() : a.getUpdatedAt())).toList();
+                a.getUpdatedAt() == null ? a.getCreatedAt() : a.getUpdatedAt(), a.getRenewsPolicyId())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -421,6 +421,6 @@ public class ClientApplications {
                 ApplicationStates.DRAFT.equals(a.getStatus()) ? missing(a) : List.of(),
                 ApplicationStates.INFO_REQUESTED.equals(a.getStatus()) ? ApplicationParts.infoRequest(a) : null,
                 showQuote ? parts.currentQuote(a.getId()) : null, ApplicationParts.decline(a),
-                a.getSubmittedAt(), a.getCreatedAt(), a.getUpdatedAt());
+                a.getSubmittedAt(), a.getCreatedAt(), a.getUpdatedAt(), parts.renewal(a));
     }
 }

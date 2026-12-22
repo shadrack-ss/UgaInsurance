@@ -217,4 +217,15 @@ public class Quote {
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    @Column(name = "renewal_note", length = Integer.MAX_VALUE)
+    private String renewalNote;
+
+    public String getRenewalNote() {
+        return renewalNote;
+    }
+
+    public void setRenewalNote(String renewalNote) {
+        this.renewalNote = renewalNote;
+    }
 }

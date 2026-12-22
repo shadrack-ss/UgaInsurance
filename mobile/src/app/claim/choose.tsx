@@ -11,7 +11,7 @@ import { colors, fonts, type } from '../../theme';
 export default function ChoosePolicy() {
   const [rows, setRows] = useState<PolicyRow[] | null>(null);
   useEffect(() => {
-    pay.policies().then((p) => setRows(p.filter((x) => x.status === 'active' || x.status === 'grace_period'))).catch(() => setRows([]));
+    pay.policies().then((p) => setRows(p.filter((x) => ['active', 'grace_period', 'expired'].includes(x.status)))).catch(() => setRows([]));
   }, []);
   return (
     <Screen title="Report a claim" onBack={() => router.replace('/claims')}>

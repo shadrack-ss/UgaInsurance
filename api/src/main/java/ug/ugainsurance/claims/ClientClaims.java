@@ -55,7 +55,8 @@ public class ClientClaims {
      * A claim can be reported while the policy is active or in its grace period after a missed instalment.
      * Awaiting payment, paused and cancelled policies give no cover.
      */
-    static final Set<String> IN_FORCE = Set.of("active", "grace_period");
+    // An ended policy stays claimable, for something that happened during its year
+    static final Set<String> CLAIMABLE = Set.of("active", "grace_period", "expired");
     /**
      * What the phone makes for a draft: 8 to 64 letters, digits, "-" and "_". Nothing else is accepted, so the
      * ID can never be a path or a query.
@@ -98,7 +99,7 @@ public class ClientClaims {
     public Guide guide(UUID clientId, UUID policyId, LocalDate incidentDate) {
         PolicyInfo p = policies.forClient(clientId, policyId);
         ClaimRules rules = content.claimRules(p.productId()).orElseThrow();
-        boolean canClaim = IN_FORCE.contains(p.status());
+        boolean canClaim = CLAIMABLE.contains(p.status());
         String why = canClaim ? null : "awaiting_payment".equals(p.status())
                 ? "Your cover starts when the first payment is confirmed. You can report a claim after that."
                 : "This policy is not in force, so a claim cannot be reported on it. Contact your insurer.";
@@ -135,7 +136,7 @@ public class ClientClaims {
             throw ApiException.badRequest("policy_required", "Choose the policy this claim is on", "policyId");
         }
         PolicyInfo p = policies.forClient(clientId, in.policyId());
-        if (!IN_FORCE.contains(p.status())) {
+        if (!CLAIMABLE.contains(p.status())) {
             throw ApiException.conflict("policy_not_in_force", guide(clientId, p.id(), null).cannotClaimReason());
         }
         ClaimRules rules = content.claimRules(p.productId()).orElseThrow();

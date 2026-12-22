@@ -41,6 +41,16 @@ public final class ApplicationViews {
                         LocalDate validUntil, String issuedBy, String issuedByRole, String status, OffsetDateTime createdAt) {
     }
 
+    /**
+     * Set on a renewal (FR-M-07): the policy it renews, with that year's price and cover to
+     * compare against. The note says why the price or cover changed; coverChanged means the
+     * policy wording has a newer version.
+     */
+    public record Renewal(UUID policyId, String policyNumber, LocalDate endsOn, long lastPremiumUgx,
+                          long lastSumInsuredUgx, long lastExcessUgx, Map<String, Object> lastTerms,
+                          UUID lastVersionId, boolean wordingChanged, String note) {
+    }
+
     public record Decline(String reason, String guideline, LocalDate reapplyAfter, String howToComplain) {
     }
 
@@ -53,11 +63,12 @@ public final class ApplicationViews {
                                     Map<String, Object> answers, String nationalId, List<Document> documents,
                                     String beneficiariesMode, List<Beneficiary> beneficiaries, List<String> missing,
                                     InfoRequest infoRequest, Quote quote, Decline decline,
-                                    OffsetDateTime submittedAt, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+                                    OffsetDateTime submittedAt, OffsetDateTime createdAt, OffsetDateTime updatedAt,
+                                    Renewal renewal) {
     }
 
     public record ClientRow(UUID id, String number, UUID productId, String productTitle, String status, String stage,
-                            OffsetDateTime updatedAt) {
+                            OffsetDateTime updatedAt, UUID renewsPolicyId) {
     }
 
     // ---- sign (Day 6) ----
@@ -77,7 +88,7 @@ public final class ApplicationViews {
     public record Summary(UUID applicationId, String number, String productTitle, String category, String status,
                           UUID versionId, Quote quote, String frequency, Long firstPaymentUgx, LocalDate coverStart,
                           LocalDate coverEnd, String beneficiariesMode, List<Beneficiary> beneficiaries,
-                          OffsetDateTime confirmedAt, boolean quoteExpired, Signing signing, PolicyRef policy) {
+                          OffsetDateTime confirmedAt, boolean quoteExpired, Signing signing, PolicyRef policy, Renewal renewal) {
     }
 
     // ---- staff ----
@@ -112,12 +123,12 @@ public final class ApplicationViews {
                                    List<Event> events, boolean health, boolean healthHidden, String assignedTo,
                                    boolean mine, boolean canTake, boolean canDecide, boolean canRequestInfo,
                                    List<FrequencyOption> frequencyPreview, Map<String, List<String>> suggestedTerms,
-                                   long waitingSeconds, OffsetDateTime submittedAt) {
+                                   long waitingSeconds, OffsetDateTime submittedAt, Renewal renewal) {
     }
 
     public record QuoteInput(Long premiumUgx, Long sumInsuredUgx, Long excessUgx, String insuredSummary,
                              List<String> benefits, List<String> limits, List<String> conditions, List<String> exclusions,
-                             LocalDate coverStart, Integer validDays) {
+                             LocalDate coverStart, Integer validDays, String renewalNote) {
     }
 
     public record InfoInput(String note, Integer dueDays) {

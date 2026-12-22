@@ -1,5 +1,7 @@
 package ug.ugainsurance.applications.infrastructure;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +24,10 @@ public interface PolicyRepository extends JpaRepository<Policy, UUID> {
     Optional<Policy> findByConfirmationId(UUID confirmationId);
 
     List<Policy> findByClientIdOrderByCreatedAtDesc(UUID clientId);
+
+    List<Policy> findByStatusInAndEndDateBetween(Collection<String> status, LocalDate from, LocalDate to);
+
+    List<Policy> findByStatusAndEndDateBefore(String status, LocalDate day);
 
     List<Policy> findByStatus(String status);
 

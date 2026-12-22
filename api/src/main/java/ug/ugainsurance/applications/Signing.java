@@ -412,6 +412,6 @@ public class Signing {
         return new Summary(a.getId(), a.getNumber(), p.title(), p.category(), a.getStatus(), a.getContentVersionId(), quote,
                 c == null ? null : c.getFrequency(), chosen == null ? null : chosen.instalmentUgx(), start,
                 start == null ? null : start.plusYears(1).minusDays(1), p.beneficiaries(), parts.beneficiaries(a.getId()),
-                c == null ? null : c.getConfirmedAt(), q != null && expired(q), signing, policy);
+                c == null ? null : c.getConfirmedAt(), q != null && expired(q), signing, policy, parts.renewal(a));
     }
 }

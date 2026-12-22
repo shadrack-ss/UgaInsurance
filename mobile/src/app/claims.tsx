@@ -54,7 +54,7 @@ export default function Tab() {
       if (d?.waiting) await trySend();
       const [list, pols] = await Promise.all([claims.mine().catch(() => []), pay.policies().catch(() => [])]);
       setRows(list);
-      setActive(pols.filter((p) => p.status === 'active' || p.status === 'grace_period'));
+      setActive(pols.filter((p) => ['active', 'grace_period', 'expired'].includes(p.status)));
     });
   }, []));
 

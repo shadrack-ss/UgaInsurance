@@ -17,6 +17,9 @@ import ug.ugainsurance.applications.domain.ApplicationDocument;
 import ug.ugainsurance.applications.infrastructure.ApplicationDocumentRepository;
 import ug.ugainsurance.applications.infrastructure.BeneficiaryRepository;
 import ug.ugainsurance.applications.infrastructure.QuoteRepository;
+import ug.ugainsurance.applications.ApplicationViews.Renewal;
+import ug.ugainsurance.applications.domain.Policy;
+import ug.ugainsurance.applications.infrastructure.PolicyRepository;
 import ug.ugainsurance.files.Files;
 import ug.ugainsurance.staff.StaffDirectory;
 
@@ -34,14 +37,16 @@ class ApplicationParts {
     private final QuoteRepository quotes;
     private final Files files;
     private final StaffDirectory staff;
+    private final PolicyRepository policies;
 
     ApplicationParts(ApplicationDocumentRepository documents, BeneficiaryRepository beneficiaries, QuoteRepository quotes,
-                     Files files, StaffDirectory staff) {
+                     Files files, StaffDirectory staff, PolicyRepository policies) {
         this.documents = documents;
         this.beneficiaries = beneficiaries;
         this.quotes = quotes;
         this.files = files;
         this.staff = staff;
+        this.policies = policies;
     }
 
     List<ApplicationDocument> documentRows(UUID applicationId) {
@@ -117,6 +122,22 @@ class ApplicationParts {
             out.add(new FrequencyOption("yearly", yearlyPremium, 1, yearlyPremium));
         }
         return out;
+    }
+
+    /** The year being renewed, beside what is offered now; null when this is not a renewal. */
+    @SuppressWarnings("unchecked")
+    Renewal renewal(Application a) {
+        if (a.getRenewsPolicyId() == null) {
+            return null;
+        }
+        Policy last = policies.findByIdAndInsurerId(a.getRenewsPolicyId(), a.getInsurerId()).orElseThrow();
+        ug.ugainsurance.applications.domain.Quote was = last.getConfirmation().getQuote();
+        String note = quotes.findByApplicationIdOrderByCreatedAtDesc(a.getId()).stream()
+                .filter(q -> !"superseded".equals(q.getStatus())).findFirst()
+                .map(ug.ugainsurance.applications.domain.Quote::getRenewalNote).orElse(null);
+        return new Renewal(last.getId(), last.getNumber(), last.getEndDate(), was.getPremiumUgx(), was.getSumInsuredUgx(),
+                was.getExcessUgx(), (Map<String, Object>) (Map<String, ?>) was.getTerms(), last.getContentVersionId(),
+                !last.getContentVersionId().equals(a.getContentVersionId()), note);
     }
 
     static InfoRequest infoRequest(Application a) {

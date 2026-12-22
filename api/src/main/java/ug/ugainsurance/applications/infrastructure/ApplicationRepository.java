@@ -26,6 +26,8 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     List<Application> findByClientIdOrderByCreatedAtDesc(UUID clientId);
 
+    boolean existsByRenewsPolicyId(UUID renewsPolicyId);
+
     List<Application> findByInsurerIdAndStatusInOrderBySubmittedAtAsc(UUID insurerId, Collection<String> statuses);
 
     List<Application> findByInsurerIdAndStatusAndDecidedAtAfterOrderByDecidedAtDesc(UUID insurerId, String status, OffsetDateTime after);
